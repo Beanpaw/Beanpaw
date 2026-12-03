@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beanpaw GPS 시험</title>
+<style>
+/* 시험용 페이지: 본 데모와 분리. 이 폴더를 지우면 원래대로 돌아감 */
+:root{color-scheme:light dark;--bg:light-dark(#fff4ea,#231a17);--card:light-dark(#fff,#33261f);--ink:light-dark(#4a3027,#fbeee4);--sub:light-dark(#8f7166,#cdb3a6);--line:light-dark(#f0dccd,#4a382f);--pri:#ff7f50;--mint:#5cc6a8;--bad:#e8565b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+main{max-width:440px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:26px;margin:0 0 4px}
+.muted{color:var(--sub);font-size:14px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;margin:12px 0}
+.btn{font:inherit;font-size:17px;border:0;border-radius:14px;padding:12px 16px;min-height:48px;width:100%;background:var(--pri);color:#fff;cursor:pointer}
+.btn.ghost{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{opacity:.45}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 12px}
+.stat b{display:block;font-size:28px;font-variant-numeric:tabular-nums;font-weight:600}
+.verdict{border-radius:14px;padding:12px;font-size:16px}
+.ok{background:#dff5ec;color:#1f6b55}.warn{background:#ffe9d6;color:#8a4a1c}.bad{background:#fde1e2;color:#8d2a2e}
+#log{font:12px/1.4 ui-monospace,monospace;max-height:180px;overflow:auto;white-space:pre-wrap;color:var(--sub)}
+</style>
+</head>
+<body>
+<main>
+<h1>GPS 산책 시험</h1>
+<p class="muted">Beanpaw 본 게임과 분리된 시험 페이지예요. GPS로 걸은 거리를 잴 수 있는지, 폰 흔들기를 걸러낼 수 있는지 확인해요. 어려우면 이 폴더만 지우면 돼요.</p>
+
+<div class="card" id="intro">
+  <b>같이 산책 나가볼까요?</b>
+  <p class="muted" style="margin:6px 0 10px">산책하는 동안 실제로 걸은 거리를 확인하려고 위치를 사용해요. 산책 모드를 켰을 때만 쓰고, 어디를 걸었는지는 저장하지 않아요. 허용 창이 뜨면 '앱 사용 중에만 허용'을 눌러 주세요.</p>
+  <button class="btn" id="start">위치 허용하고 시험 시작</button>
+</div>
+
+<div class="stats">
+  <div class="stat"><span class="muted">GPS 거리</span><b id="dist">0 m</b></div>
+  <div class="stat"><span class="muted">센서 걸음</span><b id="steps">0</b></div>
+  <div class="stat"><span class="muted">거리로 계산한 걸음</span><b id="est">0</b></div>
+  <div class="stat"><span class="muted">GPS 정확도</span><b id="acc">–</b></div>
+</div>
+
+<div class="card"><b>흔들기 판정</b><div class="verdict warn" id="verdict" style="margin-top:8px">아직 데이터가 부족해요. 100걸음 이상 걸어 보세요.</div></div>
+
+<div class="card">
+  <button class="btn ghost" id="stop" disabled>시험 끝내기</button>
+  <p class="muted" style="margin:10px 0 0">시험하는 동안 화면을 켜 두세요. 웹 페이지는 화면이 꺼지면 위치를 받지 못해요(Android 앱에서는 '산책 중' 알림으로 해결).</p>
+</div>
+
+<div class="card"><b>기록</b><div id="log"></div></div>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const STRIDE=0.7;            // 보폭(m)
+const MAX_ACC=30;            // 이보다 부정확한 위치는 버림(m)
+const MAX_SPEED=3.5;         // 걷기로 보기엔 너무 빠른 이동은 버림(m/s)
+let watch=null,last=null,dist=0,steps=0,wake=null,points=0;
+const log=t=>{const l=$('#log');l.textContent=new Date().toLocaleTimeString()+'  '+t+'\n'+l.textContent};
+
+function hav(a,b){const R=6371000,r=x=>x*Math.PI/180;const dLat=r(b.lat-a.lat),dLon=r(b.lon-a.lon);
+  const h=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+
+function onPos(p){const c=p.coords,cur={lat:c.latitude,lon:c.longitude,t:p.timestamp};
+  $('#acc').textContent='±'+Math.round(c.accuracy)+' m';
+  if(c.accuracy>MAX_ACC){log('정확도 낮아 버림 ±'+Math.round(c.accuracy)+'m');return}
+  if(last){const d=hav(last,cur),dt=(cur.t-last.t)/1000;
+    if(dt>0&&d/dt>MAX_SPEED){log('너무 빠른 이동이라 버림 '+(d/dt).toFixed(1)+'m/s');last=cur;return}
+    if(d<2)return;               // 제자리 떨림 무시
+    dist+=d;points++}
+  last=cur;render()}
+
+function onErr(e){const m={1:'위치 권한이 거절됐어요. 브라우저 설정에서 위치를 허용해 주세요.',2:'위치를 찾을 수 없어요. 밖으로 나가 보세요.',3:'위치를 받는 데 시간이 너무 걸려요.'}[e.code]||e.message;
+  $('#verdict').className='verdict bad';$('#verdict').textContent=m;log('오류: '+m)}
+
+// 가속도 센서로 걸음 세기(간단한 봉우리 검출)
+let above=false,lastStep=0,smooth=9.8,gaps=[];
+function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
+  const m=Math.hypot(a.x,a.y,a.z);smooth=smooth*.8+m*.2;const now=performance.now();
+  if(!above&&smooth>11.2&&now-lastStep>280){above=true;gaps.push(now-lastStep);if(gaps.length>12)gaps.shift();lastStep=now;steps++;render()}
+  if(smooth<10.2)above=false}
+
+function render(){const est=Math.round(dist/STRIDE);$('#dist').textContent=Math.round(dist)+' m';$('#steps').textContent=steps;$('#est').textContent=est;
+  const v=$('#verdict');if(steps<100){v.className='verdict warn';v.textContent='아직 데이터가 부족해요. 100걸음 이상 걸어 보세요.';return}
+  const ratio=steps/Math.max(est,1),avgGap=gaps.reduce((a,b)=>a+b,0)/Math.max(gaps.length,1);
+  if(ratio>2.5){v.className='verdict bad';v.textContent=`흔들기 의심: 걸음 ${steps}보인데 이동은 ${Math.round(dist)}m뿐이에요. 이 구간은 산책으로 인정하지 않아요.`}
+  else if(avgGap<300){v.className='verdict warn';v.textContent='걸음 간격이 너무 빨라요(뛰거나 흔드는 중?). 조금 더 지켜볼게요.'}
+  else{v.className='verdict ok';v.textContent=`정상 산책이에요. 걸음과 거리가 맞아요 (비율 ${ratio.toFixed(2)}).`}}
+
+$('#start').onclick=async()=>{
+  if(!('geolocation' in navigator)){onErr({code:0,message:'이 브라우저는 위치를 지원하지 않아요.'});return}
+  if(!window.isSecureContext){onErr({code:0,message:'https 주소(GitHub Pages)에서 열어야 위치를 쓸 수 있어요.'});return}
+  watch=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')log('동작 센서 권한 거절')}}catch(e){}
+  window.addEventListener('devicemotion',onMotion);
+  try{wake=await navigator.wakeLock.request('screen');log('화면 켜짐 유지')}catch(e){log('화면 켜짐 유지 불가: 직접 화면을 켜 두세요')}
+  $('#start').disabled=true;$('#stop').disabled=false;$('#intro').querySelector('b').textContent='시험 중이에요';log('시험 시작')};
+
+$('#stop').onclick=()=>{if(watch!=null)navigator.geolocation.clearWatch(watch);window.removeEventListener('devicemotion',onMotion);try{wake&&wake.release()}catch(e){}
+  watch=null;$('#start').disabled=false;$('#stop').disabled=true;log(`시험 끝: 거리 ${Math.round(dist)}m, 센서 걸음 ${steps}, 위치 점 ${points}개`)};
+}
+</script>
+</body>
+</html>
