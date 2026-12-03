@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Beanpaw 마을 산책 시험판</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#1d1613;overflow:hidden;font:16px/1.4 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:#4a3027}
+#wrap{position:relative;height:100%;max-width:520px;margin:0 auto;background:#7fc66a;overflow:hidden;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px 8px;pointer-events:none}
+#wardBtn,#dogBtn{pointer-events:auto;font:inherit;font-weight:700;font-size:15px;color:#4a3027;cursor:pointer}
+#dogInfo,#adopt,#photoDog{position:absolute;inset:0;background:rgba(29,22,19,.55);display:none;align-items:flex-end}
+#dogInfo.on,#adopt.on,#photoDog.on{display:flex}
+#dogInfo .sheet,#adopt .sheet,#photoDog .sheet{max-height:92%;overflow-y:auto;touch-action:pan-y}
+#dcv,#pcv{width:126px;height:99px;background:#eaf6e4;border:2px solid #e3d2c0;border-radius:16px;flex:0 0 auto}
+#pShot{width:126px;height:99px;border-radius:16px;border:2px dashed #d9c4b0;background:#fff center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#b9a79a;font-size:13px;flex:0 0 auto}
+#pPick{display:block;text-align:center;cursor:pointer}
+.sheet p.note{font-size:13px;margin:8px 0 2px}
+#aGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dcard{border:2px solid #e3d2c0;border-radius:14px;background:#fff;padding:6px 6px 8px;font:inherit;color:#4a3027;display:flex;flex-direction:column;align-items:center;gap:1px}
+.dcard.on{border-color:#ff8a5c;background:#fff1e8;box-shadow:0 0 0 3px #ffb08a}
+.dcard canvas{width:100%;max-width:160px;aspect-ratio:7/5;background:#eaf6e4;border-radius:10px}
+.dcard b{font-size:13px;margin-top:3px}
+.dcard span{font-size:12px;color:#7a5a4e;text-align:center}
+.row3{display:flex;gap:8px;margin-top:10px}
+.row3 .btn{flex:1;text-align:center}
+.wopts input[type=color]{width:44px;height:38px;border:2px solid #e3d2c0;border-radius:12px;padding:2px;background:#fff}
+#dTitle{font-size:18px}
+#dSub{font-size:13px;color:#7a5a4e}
+#dBody h3{margin:10px 0 4px;font-size:13px;font-weight:700;color:#7a5a4e}
+.bar{display:flex;align-items:center;gap:8px;font-size:14px;margin:4px 0}
+.bar span:first-child{width:64px}
+.bar span:last-child{width:44px;text-align:right;color:#7a5a4e}
+.bar i{flex:1;height:10px;border-radius:5px;background:#f0e2d2;overflow:hidden;display:block}
+.bar i b{display:block;height:100%;border-radius:5px;background:#ff8a5c}
+.trait{background:#fff;border:2px solid #e3d2c0;border-radius:12px;padding:8px 10px;margin-top:6px;font-size:14px}
+.trait b{display:block}
+.wname input::placeholder{color:#c4b3a6;font-size:14px}
+#ward{position:absolute;inset:0;background:rgba(29,22,19,.55);display:none;align-items:flex-end}
+#ward.on{display:flex}
+#ward .sheet{max-height:92%;overflow-y:auto;touch-action:pan-y}
+.wtop{display:flex;gap:14px;align-items:center;margin-bottom:6px}
+#wcv{width:96px;height:112px;background:#eaf6e4;border:2px solid #e3d2c0;border-radius:16px;flex:0 0 auto}
+.wname{flex:1;display:flex;flex-direction:column;gap:6px}
+.wname label{font-size:13px;font-weight:700;color:#7a5a4e}
+.wname input{font:inherit;font-size:16px;padding:8px 10px;border:2px solid #4a3027;border-radius:12px;background:#fff;color:#4a3027;width:100%;user-select:text;-webkit-user-select:text}
+.wname .btn{text-align:center}
+.wrow{margin-top:8px}
+.wrow h3{margin:0 0 4px;font-size:13px;font-weight:700;color:#7a5a4e}
+.wopts{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:38px;padding:6px 12px;border:2px solid #e3d2c0;border-radius:999px;background:#fff;font:inherit;font-size:14px;color:#4a3027}
+.sw{width:38px;height:38px;border-radius:50%;border:2px solid #e3d2c0;padding:0}
+.chip.on,.sw.on{border-color:#4a3027;box-shadow:0 0 0 3px #ffb08a}
+.pill{background:#fff8ef;border:2px solid #4a3027;border-radius:999px;padding:4px 12px;font-weight:700;font-size:15px}
+.grow{flex:1}
+#act{position:absolute;right:16px;bottom:28px;min-width:120px;min-height:56px;padding:12px 18px;border:3px solid #4a3027;border-radius:18px;background:#ff8a5c;color:#fff;font:inherit;font-weight:700;font-size:17px;box-shadow:0 5px 0 #4a3027;display:none}
+#act:active{transform:translateY(3px);box-shadow:0 2px 0 #4a3027}
+#toast{position:absolute;left:50%;top:58px;transform:translateX(-50%);background:#4a3027;color:#fff8ef;padding:8px 16px;border-radius:14px;font-size:15px;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+#hint{position:absolute;left:0;right:0;bottom:104px;text-align:center;color:#fff8ef;font-size:14px;text-shadow:0 1px 0 #4a3027;pointer-events:none;transition:opacity .4s}
+#base,#knob{position:absolute;border-radius:50%;pointer-events:none;display:none}
+#base{width:96px;height:96px;margin:-48px 0 0 -48px;background:rgba(255,248,239,.35);border:2px solid rgba(74,48,39,.5)}
+#knob{width:44px;height:44px;margin:-22px 0 0 -22px;background:#fff8ef;border:2px solid #4a3027}
+#deco{position:absolute;left:16px;bottom:28px;min-height:56px;padding:12px 18px;border:3px solid #4a3027;border-radius:18px;background:#5cc6a8;color:#fff;font:inherit;font-weight:700;font-size:17px;box-shadow:0 5px 0 #4a3027;display:none}
+#deco:active{transform:translateY(3px);box-shadow:0 2px 0 #4a3027}
+#tray{position:absolute;left:0;right:0;bottom:0;background:#fff8ef;border-top:3px solid #4a3027;border-radius:18px 18px 0 0;padding:8px 10px 10px;display:none}
+#trayInfo{font-size:13px;color:#7a5a4e;margin:0 4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trayRow{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;touch-action:pan-x}
+.card{flex:0 0 auto;width:80px;padding:4px 4px 5px;border:2px solid #e3d2c0;border-radius:12px;background:#fff;font:inherit;color:#4a3027;display:flex;flex-direction:column;align-items:center}
+.card.on{border-color:#ff8a5c;background:#fff1e8}
+.card img{width:52px;height:40px}
+.card b{font-size:12px;white-space:nowrap}
+.card span{font-size:12px;color:#7a5a4e;white-space:nowrap}
+.trayBtns{display:flex;gap:6px;margin-top:4px}
+.trayBtns button{flex:1;min-height:40px;border:2px solid #4a3027;border-radius:12px;background:#fff;font:inherit;font-weight:700;font-size:14px;color:#4a3027;white-space:nowrap}
+.trayBtns button.pri{background:#ff8a5c;color:#fff}
+.trayBtns button:disabled{opacity:.4}
+#modal{position:absolute;inset:0;background:rgba(29,22,19,.55);display:none;align-items:flex-end}
+#modal.on{display:flex}
+.sheet{width:100%;background:#fff8ef;border-top:3px solid #4a3027;border-radius:22px 22px 0 0;padding:20px 18px 26px}
+.sheet h2{margin:0 0 6px;font-size:22px}
+.sheet p{margin:0 0 14px;font-size:15px;color:#7a5a4e}
+.sheet .row{display:flex;flex-direction:column;gap:10px}
+.btn{min-height:50px;padding:10px 14px;border:2px solid #4a3027;border-radius:14px;background:#fff;font:inherit;font-weight:700;font-size:16px;color:#4a3027;text-align:left}
+.btn.pri{background:#ff8a5c;color:#fff}
+.btn:disabled{opacity:.45}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv"></canvas>
+  <div class="hud">
+    <div class="pill">🦴 간식 <span id="hTreat">0</span></div>
+    <div class="pill">🐾 친구 <span id="hFriend">0</span></div>
+    <div class="pill" id="cozyPill" style="display:none">🏠 아늑함 <span id="hCozy">0</span></div>
+    <div class="pill" id="netPill" style="display:none"></div>
+    <div class="grow"></div>
+    <button class="pill" id="dogBtn">🐶 파트너</button>
+    <button class="pill" id="wardBtn">👕 옷장</button>
+  </div>
+  <div id="toast"></div>
+  <div id="hint">화면을 누른 채 끌면 걸어요 (PC는 방향키)</div>
+  <div id="base"></div><div id="knob"></div>
+  <button id="act"></button>
+  <button id="deco">🛋️ 꾸미기</button>
+  <div id="tray">
+    <div id="trayInfo"></div>
+    <div id="trayRow"></div>
+    <div class="trayBtns"><button id="bWall">벽지</button><button id="bFloor">바닥</button><button id="stash">보관하기</button><button id="bDone" class="pri">완료</button></div>
+  </div>
+  <div id="ward"><div class="sheet">
+    <div class="wtop">
+      <canvas id="wcv" width="144" height="168"></canvas>
+      <div class="wname"><label for="wName">이름 (다른 사람에게 보여요)</label><input id="wName" maxlength="8" autocomplete="off"><button id="wDone" class="btn pri">완료</button></div>
+    </div>
+    <div id="wRows"></div>
+  </div></div>
+  <div id="dogInfo"><div class="sheet">
+    <div class="wtop">
+      <canvas id="dcv" width="168" height="132"></canvas>
+      <div class="wname"><b id="dTitle"></b><span id="dSub"></span><button id="dClose" class="btn pri">닫기</button></div>
+    </div>
+    <div id="dBody"></div>
+    <div class="row3"><button id="dShelter" class="btn">보호소에서 다른 아이 만나기</button><button id="dPhoto" class="btn">사진으로 다시 만들기</button></div>
+  </div></div>
+  <div id="adopt"><div class="sheet">
+    <h2>유기견 보호소</h2>
+    <p id="aText"></p>
+    <div id="aGrid"></div>
+    <div class="wname" style="margin-top:10px"><label for="aName">이름 지어 주기</label><input id="aName" maxlength="8" autocomplete="off" placeholder="비워 두면 이름을 골라 드려요"></div>
+    <div class="row3"><button id="aMore" class="btn">다른 아이들 보기</button><button id="aPhoto" class="btn">사진으로 만들기</button></div>
+    <div class="row3"><button id="aClose" class="btn">닫기</button><button id="aOk" class="btn pri">이 아이와 함께하기</button></div>
+  </div></div>
+  <div id="photoDog"><div class="sheet">
+    <div class="wtop"><div id="pShot"><span>사진</span></div><canvas id="pcv" width="168" height="132"></canvas></div>
+    <label class="btn pri" id="pPick">강아지 사진 고르기<input id="pFile" type="file" accept="image/*" hidden></label>
+    <p class="note">사진은 이 기기 안에서 털색을 뽑는 데만 쓰이고 어디에도 전송되지 않아요. 귀, 꼬리, 무늬는 아래에서 사진과 비슷하게 맞춰 주세요.</p>
+    <div id="pRows"></div>
+    <div class="wname" style="margin-top:10px"><label for="pName">이름</label><input id="pName" maxlength="8" autocomplete="off" placeholder="비워 두면 이름을 골라 드려요"></div>
+    <div class="row3"><button id="pCancel" class="btn">취소</button><button id="pOk" class="btn pri">이 모습으로 함께하기</button></div>
+  </div></div>
+  <div id="modal"><div class="sheet"><h2 id="mTitle"></h2><p id="mText"></p><div class="row" id="mRow"></div></div></div>
+</div>
+<script>
+{
+/* ================= 기본 설정 ================= */
+const T=16, MW=48, MH=40, VW=192;
+const GRASS=0, PATH=1, WATER=2, TREE=3, FLOWER=4, BUILD=5;
+const $=id=>document.getElementById(id);
+const wrap=$('wrap'), cv=$('cv');
+let ctx=cv.getContext('2d');  // 가구 미리보기 그림을 만들 때 잠깐 다른 캔버스로 바꾼다
+let VH=300, SC=1;  // VH: 화면에 보이는 세로 범위(게임 단위), SC: 게임 단위 → 실제 화소 배율
+function resize(){
+  const dpr=Math.min(3,window.devicePixelRatio||1);
+  cv.width=Math.round(Math.max(1,wrap.clientWidth)*dpr); cv.height=Math.round(Math.max(1,wrap.clientHeight)*dpr);
+  SC=cv.width/VW; VH=cv.height/SC;
+}
+addEventListener('resize',resize); resize();
+
+/* 매번 같은 마을이 나오도록 고정된 난수를 쓴다 */
+let seed=20261203;
+const srnd=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+
+/* ================= 마을 지도 ================= */
+const map=new Uint8Array(MW*MH);
+const at=(x,y)=>(x<0||y<0||x>=MW||y>=MH)?TREE:map[y*MW+x];
+const set=(x,y,v)=>{if(x>=0&&y>=0&&x<MW&&y<MH)map[y*MW+x]=v};
+const solid=v=>v===WATER||v===TREE||v===BUILD;
+
+const buildings=[
+  {id:'home',   name:'우리 집',       x:8,  y:8,  w:6, h:5, wall:'#f6dcb8', roof:'#e0704a', sign:'#ffd166'},
+  {id:'shop',   name:'간식 가게',     x:30, y:8,  w:6, h:5, wall:'#fbeed2', roof:'#5cc6a8', sign:'#ff8a5c'},
+  {id:'shelter',name:'유기견 보호소', x:8,  y:26, w:7, h:5, wall:'#eaf2fb', roof:'#6f9be0', sign:'#ff6f91'},
+];
+buildings.forEach(b=>{b.dx=b.x+Math.floor(b.w/2); b.ty=b.y+b.h;});
+const bench={tx:33, ty:25};
+
+(function buildMap(){
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)
+    set(x,y,(x<2||y<2||x>=MW-2||y>=MH-2)?TREE:GRASS);
+  for(let x=2;x<MW-2;x++){set(x,19,PATH);set(x,20,PATH)}
+  for(let y=2;y<MH-2;y++){set(23,y,PATH);set(24,y,PATH)}
+  buildings.forEach(b=>{for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)set(x,y,BUILD)});
+  for(let y=13;y<19;y++){set(11,y,PATH);set(33,y,PATH)}          // 집, 가게 앞길
+  for(let y=31;y<=33;y++)set(11,y,PATH);                          // 보호소 앞길
+  for(let x=11;x<23;x++)set(x,33,PATH);
+  for(let x=25;x<=33;x++)set(x,26,PATH);                          // 공원 가는 길
+  for(let y=24;y<36;y++)for(let x=28;x<44;x++){                   // 공원 연못
+    const a=(x-37)/4.2,b=(y-30)/3; if(a*a+b*b<=1)set(x,y,WATER);
+  }
+  const nearPath=(x,y)=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>at(x+a,y+b)===PATH);
+  for(let y=2;y<MH-2;y++)for(let x=2;x<MW-2;x++){
+    if(at(x,y)!==GRASS||nearPath(x,y))continue;
+    const r=srnd();
+    if(r<0.06&&at(x,y-1)!==BUILD&&at(x,y+1)!==BUILD)set(x,y,TREE);
+    else if(r<0.13)set(x,y,FLOWER);
+  }
+  set(bench.tx,bench.ty,GRASS); set(bench.tx,bench.ty+1,PATH);
+})();
+
+/* water=true면 연못도 지나갈 수 있다 (헤엄치는 강아지용) */
+const walkable=(px,py,water)=>{
+  if(scene==='home')return homeWalk(px,py);
+  const v=at(Math.floor(px/T),Math.floor(py/T));
+  return !(solid(v)&&!(water&&v===WATER));
+};
+/* 발밑의 작은 상자가 막힌 칸에 걸리는지 본다 */
+const canStand=(x,y,w)=>walkable(x-3,y-1,w)&&walkable(x+3,y-1,w)&&walkable(x-3,y-5,w)&&walkable(x+3,y-5,w);
+function moveBy(e,dx,dy,w){
+  let moved=false;
+  if(dx&&canStand(e.x+dx,e.y,w)){e.x+=dx;moved=true}
+  if(dy&&canStand(e.x,e.y+dy,w)){e.y+=dy;moved=true}
+  return moved;
+}
+function freeSpot(){
+  for(let i=0;i<200;i++){
+    const tx=2+Math.floor(Math.random()*(MW-4)), ty=2+Math.floor(Math.random()*(MH-4));
+    const v=at(tx,ty);
+    if(v===GRASS||v===FLOWER||v===PATH)return {x:tx*T+8,y:ty*T+10};
+  }
+  return {x:23*T+8,y:19*T+10};
+}
+
+/* ================= 강아지 생김새와 성향 ================= */
+/* 견종으로 나누지 않는다. 강아지 한 마리는 생김새 값(dna)과 성향 한두 개로 정해진다.
+   보호소 아이들은 흔히 만나는 믹스견의 모습 몇 가지(COATS)를 바탕으로 조금씩 다르게 만들어져서,
+   부위마다 따로 섞여 어색해지는 일이 없다. 사진으로 만든 강아지도 같은 dna 형식을 쓴다. */
+const STATS=[['sta','체력'],['nose','후각'],['swim','수영'],['smart','지능'],['charm','애교'],['brave','용기']];
+/* 성향: [이름, 설명, 함께 높아지는 능력치] */
+const TRAITS={
+  water:['물놀이 좋아함','물가에 가면 뛰어들어 헤엄쳐요.','swim'],
+  nose:['킁킁 탐지','숨은 보물 냄새를 훨씬 멀리서 맡아요.','nose'],
+  smart:['영리함','보물을 찾으면 간식을 3개 더 얻어요.','smart'],
+  charm:['애교쟁이','새 친구를 사귀면 간식을 2개 더 받아요.','charm'],
+  dig:['땅파기','걷다가 땅에서 간식을 파내요.','nose'],
+  zoom:['신나는 발걸음','함께 걸으면 걸음이 빨라져요.','sta'],
+  guard:['든든한 경호','보호자 곁에 바짝 붙어 다녀요.','brave'],
+  stubborn:['마이웨이','가끔 제자리에 앉아 버텨요.','brave'],
+};
+const EARS=[['up','쫑긋한 귀'],['half','반쯤 접힌 귀'],['flop','처진 귀'],['long','길게 늘어진 귀']];
+const TAILS=[['curl','말린 꼬리'],['plume','풍성한 꼬리'],['thin','가는 꼬리'],['stub','짧은 꼬리']];
+const FURS=[['short','짧은 털'],['fluffy','복슬한 털'],['wiry','부스스한 털'],['curly','곱슬 털'],['long','긴 털']];
+const MARKS=[['none','무늬 없음'],['chest','가슴이 밝음'],['full','가슴·볼·눈썹'],['mask','짙은 주둥이'],['patch','얼룩'],['saddle','등에 짙은 무늬']];
+const SIZES=[[.82,'작게'],[1,'보통'],[1.15,'크게']];
+const DOG_NAMES=['콩이','보리','두부','호두','초코','구름','단추','까미','밤이','누룽지','감자','땅콩','모찌','라떼'];
+const WHITE='#ffffff';
+/* 보호소에서 흔히 만나는 모습들. w는 나올 확률의 비중이다. */
+const COATS=[
+  {w:4,c1:['#d9a55f','#e0b06e','#c8904c','#e6bf86'],c3:['#3a302c'],mark:['none','chest','chest','mask','full'],ear:['up','up','half','flop'],tail:['curl','curl','plume','thin'],fur:['short','short','fluffy'],size:[.92,1.12]},   // 누런 털
+  {w:3,c1:['#f6f0e4','#fbf8f2','#efe6d4'],c3:['#c8904c'],mark:['none','none','none','patch'],ear:['up','up','half'],tail:['curl','curl','plume'],fur:['short','fluffy'],size:[.92,1.12]},                                              // 흰 털
+  {w:2,c1:['#3a302c','#2f2927','#4a3a33'],c2:['#c98a55',WHITE],c3:['#3a302c'],mark:['none','chest','full','full'],ear:['up','half','flop'],tail:['curl','thin','plume'],fur:['short','short','fluffy'],size:[.9,1.12]},                 // 검은 털
+  {w:2,c1:['#f6f0e4','#fbf8f2'],c3:['#3a302c','#8a5a3c','#c98a55'],mark:['patch'],ear:['flop','half','up'],tail:['thin','curl','plume'],fur:['short'],size:[.85,1.05]},                                                                // 흰 바탕에 얼룩
+  {w:3,c1:['#a9683a','#b87a45','#8a4f2c','#c0703a'],c3:['#3a302c'],mark:['none','none','chest','chest'],ear:['flop','half','long'],tail:['plume','thin','curl'],fur:['fluffy','short','fluffy'],size:[.88,1.15]},                       // 갈색 털
+  {w:2,c1:['#f3efe6','#dcd6cc','#e8dcc6'],c3:['#6b625c','#8a7a6c','#3a302c'],mark:['none'],ear:['flop','half'],tail:['plume','thin','stub'],fur:['wiry','wiry','curly'],size:[.76,.9],darkEar:.7},                                     // 부스스한 작은 아이
+  {w:2,c1:['#d9a55f','#c8904c','#e6bf86'],c3:['#3a302c','#4a3327'],mark:['saddle'],ear:['flop','half','up'],tail:['thin','curl'],fur:['short'],size:[.88,1.08]},                                                                       // 등에 짙은 무늬
+  {w:2,c1:['#ead7b0','#e3c896','#f0e2c4'],c3:['#3a302c','#5a4638'],mark:['mask'],ear:['half','up','flop'],tail:['curl','plume'],fur:['short','fluffy'],size:[.9,1.1],darkEar:.8},                                                      // 크림색에 짙은 얼굴
+];
+function hexRgb(h){const n=parseInt(h.slice(1),16); return [n>>16,n>>8&255,n&255]}
+function rgbHex(c){return '#'+c.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('')}
+function tint(hex,f){return rgbHex(hexRgb(hex).map(v=>f>0?v+(255-v)*f:v*(1+f)))}   // f>0 밝게, f<0 어둡게
+function blend(pairs){const o=[0,0,0]; pairs.forEach(([h,w])=>hexRgb(h).forEach((v,i)=>{o[i]+=v*w})); return rgbHex(o)}
+const lum=h=>hexRgb(h).reduce((a,v)=>a+v,0);   // 0(검정)~765(흰색)
+function seeded(seed){let a=seed>>>0; return ()=>{a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296}}
+function randomDna(r){
+  r=r||Math.random; const pick=a=>a[Math.floor(r()*a.length)];
+  let x=r()*COATS.reduce((s,c)=>s+c.w,0), C=COATS[0]; for(const c of COATS){x-=c.w; if(x<=0){C=c;break}}
+  const c1=tint(pick(C.c1),(r()-.5)*.12), mark=pick(C.mark), bib=mark==='chest'||mark==='full'||mark==='saddle';
+  const c2=lum(c1)>640?WHITE:(bib?(C.c2?pick(C.c2):WHITE):blend([[c1,.55],[WHITE,.45]]));
+  const d={c1,c2,c3:pick(C.c3),ear:pick(C.ear),tail:pick(C.tail),fur:pick(C.fur),mark,
+    socks:bib&&r()<.4?1:0,blaze:(mark==='chest'||mark==='saddle')&&r()<.25?1:0,tip:bib&&r()<.3?1:0,darkEar:r()<(C.darkEar||0)?1:0,
+    size:+(C.size[0]+r()*(C.size[1]-C.size[0])).toFixed(2),leg:+(.88+r()*.24).toFixed(2),body:+(.95+r()*.13).toFixed(2),seed:Math.floor(r()*4294967295)+1};
+  d.traits=Object.keys(TRAITS).sort(()=>r()-.5).slice(0,r()<.45?2:1);
+  d.stats={}; STATS.forEach(([k])=>{d.stats[k]=4+Math.floor(r()*4)});
+  d.traits.forEach(id=>{const k=TRAITS[id][2]; d.stats[k]=Math.min(10,d.stats[k]+3)});
+  d.sex=r()<.5?'수컷':'암컷'; d.age=1+Math.floor(r()*8); d.name='';
+  return d;
+}
+/* 저장된 값이나 다른 사람에게서 받은 값은 형식이 맞는지 확인하고 쓴다 */
+function cleanDna(v){
+  v=v&&typeof v==='object'?v:{};
+  const c=(x,d)=>typeof x==='string'&&/^#[0-9a-fA-F]{6}$/.test(x)?x:d, one=(x,list,d)=>list.some(o=>o[0]===x)?x:d;
+  const n=(x,lo,hi,d)=>typeof x==='number'&&isFinite(x)?Math.max(lo,Math.min(hi,x)):d, st=v.stats&&typeof v.stats==='object'?v.stats:{}, stats={};
+  STATS.forEach(([k])=>{stats[k]=Math.round(n(st[k],1,10,5))});
+  return {c1:c(v.c1,'#d9a55f'),c2:c(v.c2,WHITE),c3:c(v.c3,'#3a302c'),ear:one(v.ear,EARS,'up'),tail:one(v.tail,TAILS,'curl'),fur:one(v.fur,FURS,'short'),mark:one(v.mark,MARKS,'none'),
+    socks:v.socks?1:0,blaze:v.blaze?1:0,tip:v.tip?1:0,darkEar:v.darkEar?1:0,size:n(v.size,.7,1.25,1),leg:n(v.leg,.5,1.25,1),body:n(v.body,.85,1.35,1),seed:Math.floor(n(v.seed,1,4294967295,1)),
+    traits:(Array.isArray(v.traits)?v.traits:[]).filter(t=>Object.prototype.hasOwnProperty.call(TRAITS,t)).slice(0,2),stats,
+    sex:v.sex==='암컷'?'암컷':'수컷',age:Math.round(n(v.age,0,20,2)),name:typeof v.name==='string'?v.name.replace(/[<>&"']/g,'').trim().slice(0,8):''};
+}
+/* dna → 그릴 때 쓰는 값. 얼룩의 위치는 seed로 정해져서 언제 그려도 같다. */
+function lookFrom(d){
+  const r=seeded(d.seed), m=d.mark, col=d.c1, spots=[];
+  const marks={chest:m==='chest'||m==='full'||m==='saddle',cheeks:m==='full'||m==='saddle',brows:m==='full',saddle:m==='saddle',mask:m==='mask',socks:!!d.socks,blaze:!!d.blaze,tip:!!d.tip};
+  if(m==='patch'){
+    const n=2+Math.floor(r()*2);
+    for(let i=0;i<n;i++)spots.push({x:-4.2+i*(7/n)+r()*1.6,y:-2.6+r()*3.4,r:1.9+r()*1.4,k:r()*100});
+    marks.eyePatch=r()<.6;
+  }
+  const darkEar=!!d.darkEar||(m==='patch'&&r()<.7)||m==='mask', up=d.ear==='up'||d.ear==='half';
+  return {col,col2:d.c2,dark:d.c3,ear:d.ear,tail:d.fur==='curly'&&d.tail==='thin'?'pom':d.tail,fur:d.fur,marks,spots,spotCol:m==='patch'?d.c3:null,
+    size:d.size,leg:d.leg,body:d.body,shade:tint(col,-.13),lite:tint(col,.2),belly:blend([[col,.45],[d.c2,.55]]),
+    line:blend([[tint(col,-.5),.7],['#4a3027',.3]]),darkEar,
+    earCol:darkEar?d.c3:tint(col,up||lum(col)>640?-.1:-.24),earFar:darkEar?tint(d.c3,-.12):tint(col,-.13),
+    darkFace:lum(col)<300||(marks.eyePatch&&lum(d.c3)<300)};
+}
+function dogFrom(v){
+  const dna=cleanDna(v);
+  return {dna,look:lookFrom(dna),stats:dna.stats,traits:dna.traits.map(id=>({id,name:TRAITS[id][0],desc:TRAITS[id][1]}))};
+}
+const nameOf=(list,v)=>(list.find(o=>o[0]===v)||list[0])[1];
+const describeDog=d=>[nameOf(FURS,d.fur),nameOf(EARS,d.ear),nameOf(TAILS,d.tail),d.mark==='none'?null:nameOf(MARKS,d.mark)].filter(Boolean).join(' · ');
+
+/* ================= 등장하는 것들 ================= */
+const S={treats:0, friends:new Set(), ribbon:null, donated:0};
+/* 아바타 꾸미기에서 고를 수 있는 것들. 모양은 [값, 화면에 보이는 이름], 색은 색상값이다. */
+const HAIRS=[['short','짧은 머리'],['bob','단발'],['long','긴 머리'],['pony','묶은 머리'],['curly','곱슬']];
+const TOPS=[['tee','티셔츠'],['stripe','줄무늬'],['hood','후드']];
+const HATS=[['none','없음'],['cap','야구모자'],['beanie','비니']];
+const HAIR_COLS=['#5a3a2a','#2b2322','#8a5a3c','#e2b65c','#f08fa8','#7d8fb0'];
+const SKINS=['#ffd9b8','#f2c29a','#c98e68'];
+const TOP_COLS=['#ff8a5c','#5cc6a8','#6f9be0','#f4c95a','#f08fa8','#fff8ef','#e8565b','#4a3f5c'];
+const BOT_COLS=['#4f6596','#3a3f4c','#8a6a4c','#c9d0d8','#7fb38a'];
+const LOOK0={hair:'short',hairCol:'#5a3a2a',skin:'#ffd9b8',top:'tee',topCol:'#ff8a5c',botCol:'#4f6596',hat:'none',hatCol:'#e8565b'};
+S.look={...LOOK0}; S.name='친구'+Math.floor(100+Math.random()*900);
+const player={x:11*T+8, y:16*T, dir:1, face:'down', moving:false};
+const dog={x:11*T-6, y:16*T+4, dir:1, moving:false, sniff:null, alert:0};   // 외형·능력치·성향은 setMyDog()가 유전자로 채운다
+const NPC_POOL=[   // 마을 강아지들. seed가 같으면 늘 같은 모습으로 만들어진다
+  {name:'초코',seed:11},{name:'두부',seed:12},{name:'보리',seed:13},{name:'까미',seed:14},
+  {name:'호두',seed:15},{name:'구름',seed:16},{name:'단추',seed:17},
+];
+const npcs=[];
+function addNpc(near){
+  const d=NPC_POOL[npcs.length]; if(!d)return null;
+  const p=near||freeSpot();
+  const n={name:d.name,...dogFrom(randomDna(seeded(d.seed))),x:p.x,y:p.y,hx:p.x,hy:p.y,tx:p.x,ty:p.y,wait:1,dir:1,moving:false,cool:0,alert:0};
+  npcs.push(n); return n;
+}
+[{x:27*T,y:20*T},{x:31*T,y:27*T},{x:16*T,y:19*T+8}].forEach(addNpc);
+
+const items=[];   // 길에 떨어진 간식과 강아지가 찾아낸 보물
+const hidden=[];  // 강아지만 냄새로 찾을 수 있는 자리
+const hearts=[];
+while(items.length<10)items.push({...freeSpot(),kind:'bone'});
+while(hidden.length<6)hidden.push(freeSpot());
+
+/* ================= 우리 집: 방과 가구 ================= */
+const RW=9, RH=7, WALL=34, MAT={tx:4,ty:RH-1};   // 방 크기(칸), 뒷벽 높이, 현관 매트 자리
+const WALLS=[{n:'크림',c:'#fbeed6',p:'#f3dfbd'},{n:'민트',c:'#d6efe4',p:'#bfe3d3'},{n:'하늘',c:'#d9e9f8',p:'#c2dcf2'},{n:'복숭아',c:'#fbdcd2',p:'#f5c8bb'}];
+const FLOORS=[{n:'원목',c:'#e2b989',p:'#d3a672'},{n:'밝은 나무',c:'#f0d9b0',p:'#e3c898'},{n:'타일',c:'#e9e4dc',p:'#d9d2c6'},{n:'카펫',c:'#c9d8b0',p:'#bccd9f'}];
+/* w,h: 차지하는 칸 / solid: 지나갈 수 없음 / flat: 바닥에 깔려서 다른 가구 밑에 놓임 */
+const FURN={
+  bed:   {n:'폭신한 침대',  w:2,h:2,price:12,cozy:5,solid:true},
+  sofa:  {n:'소파',         w:2,h:1,price:8, cozy:4,solid:true},
+  table: {n:'원목 테이블',  w:2,h:1,price:5, cozy:2,solid:true},
+  chair: {n:'의자',         w:1,h:1,price:3, cozy:1,solid:true},
+  shelf: {n:'책장',         w:2,h:1,price:8, cozy:3,solid:true},
+  plant: {n:'화분',         w:1,h:1,price:4, cozy:2,solid:true},
+  lamp:  {n:'스탠드',       w:1,h:1,price:5, cozy:2,solid:true},
+  toybox:{n:'장난감 상자',  w:1,h:1,price:5, cozy:2,solid:true},
+  bowl:  {n:'밥그릇',       w:1,h:1,price:3, cozy:1,solid:true},
+  dogbed:{n:'강아지 방석',  w:2,h:1,price:6, cozy:3,solid:false},
+  rug:   {n:'러그',         w:3,h:2,price:6, cozy:3,solid:false,flat:true},
+};
+const H={wall:0, floor:0, inv:{}, placed:[
+  {id:'bed',x:7,y:0},{id:'plant',x:0,y:0},{id:'bowl',x:0,y:3},{id:'dogbed',x:1,y:4},{id:'rug',x:3,y:2}]};
+let scene='village', decor=null, idleT=0;
+const homeSolid=new Uint8Array(RW*RH);
+const cells=(f,fn)=>{const d=FURN[f.id]; for(let j=0;j<d.h;j++)for(let i=0;i<d.w;i++)fn(f.x+i,f.y+j)};
+function rebuildHome(){homeSolid.fill(0); H.placed.forEach(f=>{if(FURN[f.id].solid)cells(f,(x,y)=>{homeSolid[y*RW+x]=1})})}
+const cozy=()=>H.placed.reduce((s,f)=>s+FURN[f.id].cozy,0);
+function homeWalk(px,py){const tx=Math.floor(px/T), ty=Math.floor(py/T); return px>=0&&py>=0&&tx<RW&&ty<RH&&!homeSolid[ty*RW+tx]}
+
+/* 저장: 간식, 친구, 리본, 집 꾸밈을 이 브라우저에 남긴다 */
+const SAVE_KEY='beanpaw-village-v1';
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({treats:S.treats,friends:[...S.friends],ribbon:S.ribbon,donated:S.donated,look:S.look,name:S.name,dog:dogChosen?dog.dna:undefined,home:H}))}catch(e){}}
+let savedDog=null, dogChosen=false;   // 아직 고르지 않은 임시 강아지는 저장하지 않는다
+(function load(){try{
+  const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(!d)return;
+  S.treats=d.treats|0; S.friends=new Set(d.friends||[]); S.ribbon=d.ribbon||null; S.donated=d.donated|0;
+  if(d.look&&typeof d.look==='object')S.look={...LOOK0,...d.look};
+  if(typeof d.name==='string'&&d.name.trim())S.name=d.name.trim().slice(0,8);
+  if(d.dog&&typeof d.dog.c1==='string')savedDog=d.dog;
+  if(d.home&&Array.isArray(d.home.placed)){
+    H.wall=(d.home.wall|0)%WALLS.length; H.floor=(d.home.floor|0)%FLOORS.length; H.inv=d.home.inv||{};
+    H.placed=d.home.placed.filter(f=>FURN[f.id]);
+  }
+  for(let i=0;i<S.donated;i++)addNpc();
+}catch(e){}})();
+/* 파트너 강아지: 저장된 아이가 없으면 임시로 한 마리를 두고, 시작할 때 보호소에서 고르게 한다 */
+setMyDog(savedDog||randomDna());
+dogChosen=!!savedDog;
+const needAdopt=!savedDog;
+rebuildHome();
+
+/* 서 있는 자리가 가구에 막혔으면 가장 가까운 빈칸으로 옮긴다 */
+function settle(){
+  if(!canStand(player.x,player.y)){
+    let best=null, bd=1e9;
+    for(let y=0;y<RH;y++)for(let x=0;x<RW;x++)if(!homeSolid[y*RW+x]){
+      const cx=x*T+8, cy=y*T+11, d=Math.hypot(cx-player.x,cy-player.y); if(d<bd){bd=d;best={x:cx,y:cy}}}
+    if(best){player.x=best.x;player.y=best.y}
+  }
+  if(!canStand(dog.x,dog.y)){dog.x=player.x;dog.y=player.y}
+}
+function homeUi(){
+  const home=scene==='home';
+  $('deco').style.display=home&&!decor?'block':'none';
+  $('cozyPill').style.display=home?'block':'none';
+  $('tray').style.display=decor?'block':'none';
+  if(home)$('hCozy').textContent=cozy();
+}
+function enterHome(){
+  scene='home'; camInit=false; idleT=0;
+  player.x=MAT.tx*T+8; player.y=RH*T-8; player.face='up';
+  dog.x=player.x-12; dog.y=player.y; dog.sniff=null; dog.alert=0; dog.rest=false; dog.swim=false; dog.swimT=0; dog.sit=0;
+  settle(); $('hint').style.opacity=0; homeUi();
+}
+function exitHome(){
+  if(decor)endDecor();
+  scene='village'; camInit=false; const b=buildings[0];
+  player.x=b.dx*T+8; player.y=b.ty*T+10; player.face='down';
+  dog.x=player.x-12; dog.y=player.y+2; dog.rest=false; homeUi();
+}
+function updateHome(dt){
+  idleT=player.moving?0:idleT+dt;
+  // 가만히 있으면 강아지가 방석으로 가서 쉰다
+  const bed=H.placed.find(f=>f.id==='dogbed');
+  const goal=(idleT>2.5&&bed)?{x:bed.x*T+16,y:bed.y*T+11}:player;
+  const gd=dist(goal,dog), near=goal===player?18:2;
+  dog.moving=false; dog.rest=goal!==player&&gd<=near;
+  if(gd>near){
+    const sp=Math.min(80,gd*4+12)*dt, dx=(goal.x-dog.x)/gd*sp, dy=(goal.y-dog.y)/gd*sp;
+    dog.moving=moveBy(dog,dx,dy); if(Math.abs(dx)>.05)dog.dir=dx>0?1:-1;
+    if(!dog.moving&&goal!==player)idleT=-4;   // 길이 막혀 있으면 잠시 포기
+  }
+}
+function homeAction(){
+  const bowl=H.placed.find(f=>f.id==='bowl');
+  if(bowl&&Math.hypot(player.x-(bowl.x*T+8),player.y-(bowl.y*T+10))<20)return {label:'밥 주기 (간식 3개)',run(){
+    if(S.treats<3){toast('간식이 부족해요. 마을에서 모아 오세요');return}
+    S.treats-=3; hud(); hearts.push({x:dog.x,y:dog.y-14,t:0}); toast('맛있게 먹었어요!')}};
+  if(Math.hypot(player.x-(MAT.tx*T+8),player.y-(RH*T-5))<10)return {label:'밖으로 나가기',run:exitHome};
+  return null;
+}
+
+/* ---------- 꾸미기 모드 ---------- */
+function startDecor(){decor={held:null,gx:3,gy:3,drag:false,ok:true}; player.moving=dog.moving=false; buildTray(); homeUi()}
+function stash(){H.inv[decor.held]=(H.inv[decor.held]||0)+1; decor.held=null; buildTray()}
+function endDecor(){if(decor&&decor.held)stash(); decor=null; rebuildHome(); settle(); save(); homeUi()}
+function validAt(id,gx,gy){
+  const d=FURN[id]; if(gx<0||gy<0||gx+d.w>RW||gy+d.h>RH)return false;
+  const hit=(x,y)=>x>=gx&&x<gx+d.w&&y>=gy&&y<gy+d.h;
+  if(!d.flat&&hit(MAT.tx,MAT.ty))return false;                 // 현관 앞은 비워 둔다
+  return !H.placed.some(f=>{
+    if(!!FURN[f.id].flat!==!!d.flat)return false;              // 러그는 가구 밑에 깔 수 있다
+    let o=false; cells(f,(x,y)=>{if(hit(x,y))o=true}); return o});
+}
+function evTile(e,id){
+  const r=cv.getBoundingClientRect(), k=VW/r.width, wx=camX+(e.clientX-r.left)*k, wy=camY+(e.clientY-r.top)*k, d=FURN[id]||{w:1,h:1};
+  return {wx,wy,gx:Math.max(0,Math.min(RW-d.w,Math.round(wx/T-d.w/2))),gy:Math.max(0,Math.min(RH-d.h,Math.round(wy/T-d.h/2)))};
+}
+function decorDown(e){
+  if(!decor.held){   // 놓여 있는 가구를 집어 든다
+    const p=evTile(e), tx=Math.floor(p.wx/T), ty=Math.floor(p.wy/T);
+    const on=f=>{let o=false; cells(f,(x,y)=>{if(x===tx&&y===ty)o=true}); return o};
+    const f=H.placed.filter(on).sort((a,b)=>(FURN[a.id].flat?1:0)-(FURN[b.id].flat?1:0))[0];
+    if(!f)return;
+    H.placed.splice(H.placed.indexOf(f),1); decor.held=f.id; buildTray(); homeUi();
+  }
+  decor.drag=true; cv.setPointerCapture(e.pointerId); decorMove(e);
+}
+function decorMove(e){
+  if(!decor.drag||!decor.held)return;
+  const p=evTile(e,decor.held); decor.gx=p.gx; decor.gy=p.gy; decor.ok=validAt(decor.held,p.gx,p.gy);
+}
+function decorUp(){
+  if(!decor.drag)return; decor.drag=false; if(!decor.held)return;
+  if(validAt(decor.held,decor.gx,decor.gy)){
+    H.placed.push({id:decor.held,x:decor.gx,y:decor.gy}); decor.held=null; rebuildHome(); save(); buildTray(); homeUi();
+  }else toast('여기에는 놓을 수 없어요');
+}
+const thumbs={};
+function thumb(id){   // 가구 고르기 칸에 넣을 작은 그림
+  if(thumbs[id])return thumbs[id];
+  const d=FURN[id], c=document.createElement('canvas'), main=ctx; c.width=104; c.height=80;
+  const s=Math.min(104/(d.w*T+8),80/(d.h*T+28));
+  ctx=c.getContext('2d'); ctx.setTransform(s,0,0,s,(104-d.w*T*s)/2,(80-(d.h*T+28)*s)/2+23*s);
+  drawFurn(id,0,0,0); ctx=main;
+  return thumbs[id]=c.toDataURL();
+}
+function buildTray(){
+  const row=$('trayRow'), keep=row.scrollLeft; row.textContent='';
+  Object.entries(FURN).forEach(([id,d])=>{
+    const have=H.inv[id]||0, el=document.createElement('button'), im=document.createElement('img'), nm=document.createElement('b'), sub=document.createElement('span');
+    el.className='card'+(decor&&decor.held===id?' on':''); im.src=thumb(id); im.alt='';
+    nm.textContent=d.n; sub.textContent=have?`보관 ${have}개`:`🦴 ${d.price}`;
+    el.append(im,nm,sub); el.onclick=()=>pickFromTray(id); row.appendChild(el);
+  });
+  row.scrollLeft=keep;
+  $('trayInfo').textContent=decor&&decor.held?`${FURN[decor.held].n}: 방 안으로 끌어다 놓으세요`:`간식 ${S.treats}개 · 방의 가구를 눌러 옮기거나 아래에서 새 가구를 고르세요`;
+  $('stash').disabled=!(decor&&decor.held);
+}
+function pickFromTray(id){
+  if(decor.held)stash();
+  if(H.inv[id]>0)H.inv[id]--;
+  else if(S.treats>=FURN[id].price){S.treats-=FURN[id].price; hud(); toast(FURN[id].n+' 구매 완료')}
+  else{toast('간식이 부족해요. 마을에서 모아 오세요'); buildTray(); return}
+  const d=FURN[id]; decor.held=id; decor.gx=Math.floor((RW-d.w)/2); decor.gy=Math.floor((RH-d.h)/2); decor.ok=validAt(id,decor.gx,decor.gy);
+  buildTray(); homeUi();
+}
+$('deco').onclick=startDecor;
+$('bDone').onclick=endDecor;
+$('stash').onclick=()=>{if(decor&&decor.held){stash(); save(); homeUi()}};
+$('bWall').onclick=()=>{H.wall=(H.wall+1)%WALLS.length; save(); toast('벽지: '+WALLS[H.wall].n)};
+$('bFloor').onclick=()=>{H.floor=(H.floor+1)%FLOORS.length; save(); toast('바닥: '+FLOORS[H.floor].n)};
+
+/* ================= 조작: 한 손 조이스틱 ================= */
+const joy={on:false,id:null,ox:0,oy:0,x:0,y:0};
+const keys={};
+const base=$('base'), knob=$('knob');
+function joyDraw(px,py){
+  const r=wrap.getBoundingClientRect();
+  base.style.left=(joy.ox-r.left)+'px'; base.style.top=(joy.oy-r.top)+'px';
+  knob.style.left=(px-r.left)+'px'; knob.style.top=(py-r.top)+'px';
+}
+cv.addEventListener('pointerdown',e=>{
+  if(decor){decorDown(e);return}
+  if(joy.on)return;
+  joy.on=true; joy.id=e.pointerId; joy.ox=e.clientX; joy.oy=e.clientY; joy.x=joy.y=0;
+  cv.setPointerCapture(e.pointerId);
+  base.style.display=knob.style.display='block'; joyDraw(e.clientX,e.clientY);
+  $('hint').style.opacity=0;
+});
+cv.addEventListener('pointermove',e=>{
+  if(decor){decorMove(e);return}
+  if(!joy.on||e.pointerId!==joy.id)return;
+  let dx=e.clientX-joy.ox, dy=e.clientY-joy.oy; const R=44, d=Math.hypot(dx,dy);
+  if(d>R){dx*=R/d;dy*=R/d}
+  joy.x=d<6?0:dx/R; joy.y=d<6?0:dy/R;
+  joyDraw(joy.ox+dx,joy.oy+dy);
+});
+const joyEnd=e=>{
+  if(decor){decorUp();return}
+  if(!joy.on||e.pointerId!==joy.id)return;
+  joy.on=false; joy.x=joy.y=0; base.style.display=knob.style.display='none';
+};
+cv.addEventListener('pointerup',joyEnd); cv.addEventListener('pointercancel',joyEnd);
+addEventListener('keydown',e=>{
+  if(e.target&&e.target.tagName==='INPUT')return;   // 이름을 입력하는 동안에는 걷지 않는다
+  keys[e.key]=true; if(e.key.startsWith('Arrow'))$('hint').style.opacity=0;
+  if((e.key===' '||e.key==='Enter')&&action&&!modalOpen){e.preventDefault();action.run()}});
+addEventListener('keyup',e=>{keys[e.key]=false});
+function inputVec(){
+  let x=joy.x, y=joy.y;
+  if(keys.ArrowLeft||keys.a)x-=1; if(keys.ArrowRight||keys.d)x+=1;
+  if(keys.ArrowUp||keys.w)y-=1; if(keys.ArrowDown||keys.s)y+=1;
+  const m=Math.hypot(x,y); if(m>1){x/=m;y/=m}
+  return {x,y};
+}
+
+/* ================= 화면 위 안내 ================= */
+let toastTimer=0;
+function toast(msg){const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('on'),1800)}
+function hud(){$('hTreat').textContent=S.treats; $('hFriend').textContent=S.friends.size; save()}
+let modalOpen=false;
+function closeModal(){modalOpen=false; $('modal').classList.remove('on')}
+function openModal(title,text,buttons){
+  modalOpen=true; $('mTitle').textContent=title; $('mText').textContent=text;
+  const row=$('mRow'); row.textContent='';
+  [...buttons,{label:'나가기',run:closeModal}].forEach((b,i)=>{
+    const el=document.createElement('button'); el.className='btn'+(b.pri?' pri':''); el.textContent=b.label; el.disabled=!!b.off;
+    el.onclick=()=>b.run(); row.appendChild(el);
+  });
+  $('modal').classList.add('on');
+}
+const RIBBONS=[['빨간 리본','#e8565b'],['하늘 리본','#58b4ff'],['노란 리본','#ffd166']];
+function enter(b){
+  if(b.id==='home')enterHome();
+  if(b.id==='shop')openModal('간식 가게',`모은 간식으로 꾸밈 아이템을 바꿔요. (보유 ${S.treats}개)`,
+    RIBBONS.map(([n,c])=>({label:`${n} · 간식 10개`,pri:S.ribbon!==c,off:S.treats<10||S.ribbon===c,
+      run(){S.treats-=10;S.ribbon=c;hud();netProfile();closeModal();toast(n+'을 달았어요!')}})));
+  if(b.id==='shelter'){
+    const full=npcs.length>=NPC_POOL.length;
+    openModal('유기견 보호소',full?'보호소 친구들이 모두 마을에 놀러 나왔어요.':'간식을 나누면 보호소 친구가 마을로 산책을 나와요.',[
+      {label:`간식 5개 나누기 (보유 ${S.treats}개)`,pri:true,off:S.treats<5||full,
+        run(){S.treats-=5;S.donated++;hud();const n=addNpc({x:b.dx*T+8,y:(b.ty+1)*T+8});closeModal();toast(n.name+'가 산책을 나왔어요!')}}]);
+  }
+}
+function greet(n){
+  n.cool=4; hearts.push({x:n.x,y:n.y-14,t:0},{x:dog.x,y:dog.y-14,t:.15});
+  if(S.friends.has(n.name))toast(n.name+'가 반가워해요');
+  else{const k=2+(has('charm')?2:0); S.friends.add(n.name); S.treats+=k; hud(); toast(`${n.name}와 친구가 됐어요! 간식 +${k}`)}   // 애교쟁이
+}
+let action=null;
+const act=$('act');
+act.onclick=()=>{if(action)action.run()};
+function stepHearts(dt){for(let i=hearts.length-1;i>=0;i--){hearts[i].t+=dt; if(hearts[i].t>1.1)hearts.splice(i,1)}}
+function showAction(){action=findAction(); act.style.display=action?'block':'none'; if(action&&act.textContent!==action.label)act.textContent=action.label}
+function findAction(){
+  if(scene==='home')return homeAction();
+  for(const b of buildings){
+    if(Math.abs(player.x-(b.dx*T+8))<12&&player.y>b.ty*T&&player.y<(b.ty+1)*T+6)return {label:b.name+' 들어가기',run:()=>enter(b)};
+  }
+  if(Math.hypot(player.x-(bench.tx*T+8),player.y-(bench.ty+1)*T-8)<14)
+    return {label:'벤치에서 쉬기',run(){hearts.push({x:dog.x,y:dog.y-14,t:0});toast('연못을 보며 잠깐 쉬었어요')}};
+  let near=null, nd=26;   // 가까이 있는 다른 사람
+  others.forEach(o=>{if(o.sc==='v'){const d=dist(o,player); if(d<nd){nd=d;near=o}}});
+  if(near)return {label:near.name+' 님에게 인사하기',run:()=>greetPlayer(near)};
+  let best=null,bd=24;
+  for(const n of npcs){const d=dist(n,player); if(d<bd&&n.cool<=0){bd=d;best=n}}
+  return best?{label:best.name+'와 인사하기',run:()=>greet(best)}:null;
+}
+
+/* ================= 매 프레임 움직임 ================= */
+function update(dt,t){
+  if(modalOpen)return;
+  if(decor){stepHearts(dt); action=null; act.style.display='none'; return}   // 꾸미는 동안에는 걷지 않는다
+  const v=inputVec();
+  player.moving=Math.hypot(v.x,v.y)>.1;
+  if(player.moving){
+    const spd=62*(has('zoom')?1.12:1);   // 신나는 발걸음
+    moveBy(player,v.x*spd*dt,v.y*spd*dt);
+    if(Math.abs(v.x)>.2)player.dir=v.x>0?1:-1;
+    player.face=Math.abs(v.y)>Math.abs(v.x)?(v.y<0?'up':'down'):'side';
+  }
+  if(scene==='home'){updateHome(dt); stepHearts(dt); showAction(); return}
+  updateDog(dt);
+  // 마을 강아지들: 제자리 근처를 어슬렁거린다
+  for(const n of npcs){
+    n.cool-=dt; n.moving=false;
+    const d=Math.hypot(n.tx-n.x,n.ty-n.y);
+    if(d<2){n.wait-=dt; if(n.wait<=0){n.wait=1+Math.random()*3;n.tx=n.hx+(Math.random()-.5)*70;n.ty=n.hy+(Math.random()-.5)*70}}
+    else if(dist(n,player)>16){
+      const dx=(n.tx-n.x)/d*22*dt, dy=(n.ty-n.y)/d*22*dt;
+      n.moving=moveBy(n,dx,dy); if(Math.abs(dx)>.02)n.dir=dx>0?1:-1;
+      if(!n.moving){n.tx=n.x;n.ty=n.y}
+    }
+  }
+  // 줍기
+  for(let i=items.length-1;i>=0;i--){
+    const it=items[i];
+    if(dist(it,player)<9||dist(it,dog)<7){
+      items.splice(i,1);
+      if(it.kind==='bone'){S.treats+=1;items.push({...freeSpot(),kind:'bone'})}
+      else{const n=5+(has('smart')?3:0); S.treats+=n; toast('보물 발견! 간식 +'+n)}   // 영리함
+      hud();
+    }
+  }
+  stepHearts(dt); showAction();
+}
+
+/* ================= 그리기 (부드러운 2D) ================= */
+let camX=0, camY=0, camInit=false;
+const circ=(x,y,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()};
+const ell=(x,y,rx,ry,c,rot=0)=>{ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,rot,0,7);ctx.fill()};
+function rr(x,y,w,h,r,c){
+  r=Math.min(r,w/2,h/2); ctx.fillStyle=c; ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath(); ctx.fill();
+}
+const line=(x1,y1,x2,y2,w,c)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()};
+const shadow=(x,y,rx,ry)=>ell(x,y,rx,ry,'rgba(40,70,30,.22)');
+function heart(x,y,s,c){
+  ctx.fillStyle=c; ctx.beginPath(); ctx.moveTo(x,y+s*.9);
+  ctx.bezierCurveTo(x-s*1.5,y-s*.2,x-s*.6,y-s*1.2,x,y-s*.35);
+  ctx.bezierCurveTo(x+s*.6,y-s*1.2,x+s*1.5,y-s*.2,x,y+s*.9); ctx.fill();
+}
+const shadeCol=(hex,f)=>{
+  const n=parseInt(hex.slice(1),16);
+  return '#'+[n>>16,n>>8&255,n&255].map(v=>Math.round(Math.max(0,Math.min(255,f>0?v+(255-v)*f:v*(1+f)))).toString(16).padStart(2,'0')).join('');
+};
+function visTiles(pad,fn){
+  const x0=Math.floor(camX/T)-pad, y0=Math.floor(camY/T)-pad, x1=Math.ceil((camX+VW)/T)+pad, y1=Math.ceil((camY+VH)/T)+pad;
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)fn(tx,ty,at(tx,ty));
+}
+/* 같은 종류의 칸끼리는 이어 붙이고, 바깥쪽 모서리만 둥글린다 */
+function blob(tx,ty,v,grow,rad,c){
+  const same=(a,b)=>at(tx+a,ty+b)===v, n=same(0,-1), s=same(0,1), w=same(-1,0), e=same(1,0);
+  const x=tx*T-grow, y=ty*T-grow, W=T+grow*2;
+  const r=[(!n&&!w)?rad:0,(!n&&!e)?rad:0,(!s&&!e)?rad:0,(!s&&!w)?rad:0];
+  ctx.fillStyle=c; ctx.beginPath(); ctx.moveTo(x+r[0],y);
+  ctx.arcTo(x+W,y,x+W,y+W,r[1]); ctx.arcTo(x+W,y+W,x,y+W,r[2]); ctx.arcTo(x,y+W,x,y,r[3]); ctx.arcTo(x,y,x+W,y,r[0]);
+  ctx.closePath(); ctx.fill();
+}
+function drawGround(t){
+  const g=ctx.createLinearGradient(0,camY,0,camY+VH); g.addColorStop(0,'#a2e089'); g.addColorStop(1,'#86d072');
+  ctx.fillStyle=g; ctx.fillRect(camX-2,camY-2,VW+4,VH+4);
+  visTiles(1,(tx,ty)=>{const k=(tx*7+ty*13)%9;
+    if(k===0)ell(tx*T+8,ty*T+8,14,8,'rgba(255,255,255,.08)'); if(k===4)ell(tx*T+8,ty*T+8,13,7,'rgba(40,130,60,.08)')});
+  visTiles(1,(tx,ty,v)=>{if(v===PATH)blob(tx,ty,v,2.6,8,'#d2bb86')});
+  visTiles(1,(tx,ty,v)=>{if(v===PATH)blob(tx,ty,v,1.2,7,'#f5e6c0')});
+  visTiles(1,(tx,ty,v)=>{if(v===PATH){const k=(tx*5+ty*11)%6;
+    if(k===0)ell(tx*T+5,ty*T+10,1.7,1,'#e3d1a2'); if(k===3)ell(tx*T+11,ty*T+5,1.3,.9,'#e3d1a2')}});
+  visTiles(1,(tx,ty,v)=>{if(v===WATER)blob(tx,ty,v,4.5,11,'#efe2b6')});
+  visTiles(1,(tx,ty,v)=>{if(v===WATER)blob(tx,ty,v,1.5,9,'#5fbde6')});
+  ell(37*T+8,30*T+4,50,32,'rgba(255,255,255,.13)');
+  visTiles(1,(tx,ty,v)=>{if(v===WATER&&(tx+ty*3)%3===0){
+    const px=tx*T, py=ty*T, ox=Math.sin(t*1.2+tx)*2;
+    ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.lineWidth=.9; ctx.lineCap='round'; ctx.beginPath();
+    ctx.moveTo(px+3+ox,py+8); ctx.quadraticCurveTo(px+8+ox,py+6,px+13+ox,py+8); ctx.stroke()}});
+  visTiles(1,(tx,ty,v)=>{
+    if(v===PATH||v===WATER||v===BUILD)return;
+    const px=tx*T, py=ty*T, k=(tx*7+ty*13)%5;
+    if(k===1){line(px+4,py+8,px+3,py+5,.9,'#69b85a');line(px+5,py+8,px+6.5,py+5.5,.9,'#69b85a')}
+    if(k===3){line(px+11,py+12,px+10,py+9.5,.9,'#69b85a');line(px+12,py+12,px+13,py+9.5,.9,'#69b85a')}
+    if(v===FLOWER){
+      const sw=Math.sin(t*1.6+tx*1.3+ty)*.6, cx=px+8+sw, cy=py+7, c=['#ff9db0','#ffe08a','#ffffff'][k%3];
+      line(px+8,py+12,cx,cy,.9,'#5aa84e');
+      for(let i=0;i<5;i++){const a=i*1.2566+tx; circ(cx+Math.cos(a)*1.7,cy+Math.sin(a)*1.7,1.25,c)}
+      circ(cx,cy,1,'#f4b93e');
+    }
+  });
+}
+function drawTree(x,y,t){ // x,y = 나무 밑동
+  const sw=Math.sin(t*1.3+x*.37)*.9;
+  shadow(x,y-1,9.5,3.4);
+  rr(x-2.2,y-11,4.4,11,1.6,'#9a6a48'); rr(x-2.2,y-11,1.7,11,.8,'#b5825c');
+  circ(x-5.5+sw*.5,y-15,6.6,'#3d9a57'); circ(x+5.5+sw*.5,y-15,6.6,'#3d9a57'); circ(x+sw,y-21.5,8.2,'#48aa61');
+  circ(x-2.2+sw,y-23.5,4.6,'#66c27a'); circ(x-6.5+sw*.5,y-17,2.6,'#58b66e'); circ(x+5+sw*.6,y-19,2,'#58b66e');
+}
+function drawBuilding(b){
+  const x=b.x*T, y=b.y*T, w=b.w*T, h=b.h*T, rh=30, dx=b.dx*T+8;
+  if(!b.wall2){b.wall2=shadeCol(b.wall,-.09); b.roof2=shadeCol(b.roof,-.16); b.roof3=shadeCol(b.roof,.25)}
+  ell(x+w/2,y+h-1,w/2+5,5,'rgba(40,70,30,.2)');
+  let g=ctx.createLinearGradient(0,y+rh,0,y+h); g.addColorStop(0,b.wall); g.addColorStop(1,b.wall2);
+  rr(x+2,y+rh-8,w-4,h-rh+8,5,g);
+  rr(x+2,y+h-5,w-4,5,3,'rgba(0,0,0,.08)');
+  // 지붕
+  g=ctx.createLinearGradient(0,y,0,y+rh); g.addColorStop(0,b.roof); g.addColorStop(1,b.roof2);
+  ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(x-5,y+rh);
+  ctx.lineTo(x+7,y+5); ctx.quadraticCurveTo(x+8,y+1,x+13,y+1); ctx.lineTo(x+w-13,y+1); ctx.quadraticCurveTo(x+w-8,y+1,x+w-7,y+5);
+  ctx.lineTo(x+w+5,y+rh); ctx.quadraticCurveTo(x+w/2,y+rh+6,x-5,y+rh); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.3)'; ctx.lineWidth=1.2; ctx.lineCap='round';
+  for(const k of [.38,.7]){ctx.beginPath(); const yy=y+rh*k, inset=6-k*9;
+    ctx.moveTo(x+inset,yy); ctx.quadraticCurveTo(x+w/2,yy+3,x+w-inset,yy); ctx.stroke()}
+  ctx.strokeStyle=b.roof3; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(x-4,y+rh-.5); ctx.quadraticCurveTo(x+w/2,y+rh+5.5,x+w+4,y+rh-.5); ctx.stroke();
+  // 문과 창문
+  rr(dx-8.5,y+h-2.5,17,3.5,1.6,'#dccdae');
+  rr(dx-6.5,y+h-23,13,23,6.5,'#8b5a3c'); ctx.fillStyle='#8b5a3c'; ctx.fillRect(dx-6.5,y+h-9,13,7);
+  rr(dx-4.5,y+h-21,9,19,4.5,'#a8734e'); ctx.fillStyle='#a8734e'; ctx.fillRect(dx-4.5,y+h-9,9,7);
+  circ(dx+2.6,y+h-11,1.1,'#ffd166');
+  for(const wx of [x+8,x+w-19]){
+    rr(wx,y+rh+4,11,11,3,'#fff8ef'); rr(wx+1.5,y+rh+5.5,8,8,2,'#aee1f7');
+    line(wx+3,y+rh+11.5,wx+6.5,y+rh+7,1,'rgba(255,255,255,.8)'); rr(wx-1,y+rh+14.5,13,2,1,'#fff8ef');
+  }
+  // 간판
+  const sy=y+rh-9; circ(dx,sy,8.2,'#7a5a4e'); circ(dx,sy,7,'#fff8ef');
+  if(b.id==='shop'){line(dx-2.6,sy,dx+2.6,sy,2,b.sign);for(const [a,c] of [[-3.2,-1.2],[-3.2,1.2],[3.2,-1.2],[3.2,1.2]])circ(dx+a,sy+c,1.3,b.sign)}
+  if(b.id==='shelter')heart(dx,sy+.4,3.4,b.sign);
+  if(b.id==='home'){ctx.fillStyle=b.sign;ctx.beginPath();ctx.moveTo(dx-4.4,sy);ctx.lineTo(dx,sy-4.2);ctx.lineTo(dx+4.4,sy);ctx.fill();rr(dx-3,sy-.3,6,4.2,1,b.sign)}
+}
+function drawBench(){
+  const x=bench.tx*T, y=bench.ty*T;
+  shadow(x+8,y+14,10,2.4);
+  rr(x+1,y+8,2.2,6,1,'#8b5a3c'); rr(x+12.8,y+8,2.2,6,1,'#8b5a3c');
+  rr(x-1,y+1,18,3.4,1.6,'#c79668'); rr(x-1,y+6,18,3.6,1.7,'#d8a877');
+}
+function drawPerson(p,t){
+  const L=p.look||S.look, mv=p.moving, o=p.ph||0, ph=t*10+o, bob=mv?Math.abs(Math.sin(ph))*1.2:Math.sin(t*2+o)*.3, sw=mv?Math.sin(ph)*2.2:0;
+  const f=p.face, hc=L.hairCol;
+  shadow(p.x,p.y,6,2.2);
+  ctx.save(); ctx.translate(p.x,p.y); ctx.scale(p.dir,1);
+  const by=-bob, hy=by-17.6;
+  line(-2,-6,-2-sw*.5,-1.4,2.8,L.botCol); line(2,-6,2+sw*.5,-1.4,2.8,L.botCol);
+  circ(-2-sw*.5,-.9,1.6,'#fff8ef'); circ(2+sw*.5,-.9,1.6,'#fff8ef');
+  if(f!=='up'){   // 뒤로 넘어가는 머리는 몸보다 먼저 그린다
+    if(L.hair==='long')rr(-6.3,hy-2,12.6,12.6,4.2,hc);
+    if(L.hair==='bob')rr(-6.5,hy-2,13,8.4,4.2,hc);
+    if(L.hair==='pony'){if(f==='side')ell(-6.9,hy+2.6,2.2,4.3,hc,.35); else ell(5.9,hy+3.4,2,3.7,hc,-.3)}
+  }
+  line(-4.6,by-11,-5.6-sw*.4,by-6.6,2.2,L.skin); line(4.6,by-11,5.6+sw*.4,by-6.6,2.2,L.skin);
+  rr(-4.6,by-13.2,9.2,8.6,3.6,L.topCol);
+  if(L.top==='stripe'){rr(-4.6,by-10.6,9.2,1.3,0,'rgba(255,255,255,.75)'); rr(-4.6,by-7.9,9.2,1.3,0,'rgba(255,255,255,.75)')}
+  else if(L.top==='hood'){
+    const dk=shadeCol(L.topCol,-.14); rr(-3.4,by-13.6,6.8,2.6,1.3,dk);
+    if(f!=='up'){rr(-2.4,by-8.4,4.8,2.4,1.1,dk); line(-1,by-12,-1,by-10,.6,'#fff8ef'); line(1,by-12,1,by-10,.6,'#fff8ef')}
+  }else rr(-4.6,by-13.2,9.2,3,1.5,shadeCol(L.topCol,.16));
+  circ(0,hy,5.7,L.skin);
+  const puffs=(a0,a1)=>{for(let a=a0;a<=a1+.01;a+=Math.PI/5)circ(Math.cos(a)*5.3,hy-.5+Math.sin(a)*5.3,2.4,hc)};
+  if(f==='up'){
+    circ(0,hy-.3,5.9,hc);
+    if(L.hair==='long')rr(-6.3,hy-2,12.6,12.6,4.2,hc);
+    if(L.hair==='bob')rr(-6.5,hy-2,13,8.4,4.2,hc);
+    if(L.hair==='pony')ell(0,hy+5.6,2.2,4.4,hc);
+    if(L.hair==='curly')puffs(0,Math.PI*2);
+  }else{
+    ctx.fillStyle=hc; ctx.beginPath(); ctx.arc(0,hy-.7,6,Math.PI,Math.PI*2); ctx.closePath(); ctx.fill();
+    if(L.hair==='curly')puffs(Math.PI,Math.PI*2);
+    if(f==='side'){
+      if(L.hair!=='long'&&L.hair!=='bob')circ(-3.4,hy+.8,3.3,hc);
+      circ(2.8,hy+.6,.85,'#2b1d1a'); ell(2.6,hy+2.5,1.3,.8,'rgba(255,130,140,.5)');
+    }else{
+      circ(-2.1,hy+.8,.85,'#2b1d1a'); circ(2.1,hy+.8,.85,'#2b1d1a');
+      ell(-3.5,hy+2.4,1.2,.75,'rgba(255,130,140,.5)'); ell(3.5,hy+2.4,1.2,.75,'rgba(255,130,140,.5)');
+    }
+  }
+  if(L.hat==='cap'){
+    ctx.fillStyle=L.hatCol; ctx.beginPath(); ctx.arc(0,hy-1.6,6.2,Math.PI,Math.PI*2); ctx.closePath(); ctx.fill();
+    const dk=shadeCol(L.hatCol,-.18);
+    if(f==='down')rr(-5.2,hy-2.4,10.4,2.2,1.1,dk); else if(f==='side')rr(1,hy-2.6,8.2,2.2,1.1,dk);
+  }else if(L.hat==='beanie'){
+    ctx.fillStyle=L.hatCol; ctx.beginPath(); ctx.arc(0,hy-1.4,6.3,Math.PI,Math.PI*2); ctx.closePath(); ctx.fill();
+    rr(-6.5,hy-3,13,2.8,1.4,shadeCol(L.hatCol,.25)); circ(0,hy-8,1.9,'#fff8ef');
+  }
+  ctx.restore();
+}
+function drawName(x,y,name){
+  ctx.font='600 5.2px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  ctx.lineWidth=1.6; ctx.lineJoin='round'; ctx.strokeStyle='rgba(255,248,239,.95)'; ctx.strokeText(name,x,y);
+  ctx.fillStyle='#4a3027'; ctx.fillText(name,x,y);
+}
+/* ---------- 강아지 그리기 ----------
+   모든 좌표는 오른쪽을 보는 강아지 기준이고 발밑이 (0,0)이다.
+   먼저 모든 부위의 윤곽선을 그리고 그 위에 색을 채워서, 겹치는 안쪽 선은 가려지고 바깥 윤곽만 남게 한다.
+   무늬는 몸과 머리 모양으로 잘라내서(clip) 몸 밖으로 삐져나오지 않는다. */
+const DOG_SCALE=1.2;
+function blobPath(cx,cy,r,k){   // 둥글지만 고르지 않은 얼룩 모양
+  const n=7, P=new Path2D(), pt=i=>{
+    const a=i/n*6.2832, v=Math.sin(k*12.9898+i*78.233)*43758.5453, q=r*(.72+.5*(v-Math.floor(v)));
+    return [cx+Math.cos(a)*q*1.3,cy+Math.sin(a)*q*.85]};
+  const p0=pt(0), p1=pt(1); P.moveTo((p0[0]+p1[0])/2,(p0[1]+p1[1])/2);
+  for(let i=1;i<=n;i++){const a=pt(i%n), b=pt((i+1)%n); P.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2)}
+  return P;
+}
+function fillPath(P,c){ctx.fillStyle=c; ctx.fill(P)}
+function edge(P,c,w){ctx.strokeStyle=c; ctx.lineWidth=w; ctx.lineJoin='round'; ctx.lineCap='round'; ctx.stroke(P)}
+function earPath(kind,hx,hy,far){
+  const P=new Path2D(), o=far?3.4:0;
+  if(kind==='up'){
+    P.moveTo(hx-4.3+o,hy-2.2); P.quadraticCurveTo(hx-4.6+o,hy-7.4,hx-2.2+o,hy-9); P.quadraticCurveTo(hx-.2+o,hy-6.6,hx+.2+o,hy-3.6); P.closePath();
+  }else if(kind==='half'){   // 서 있다가 끝이 앞으로 접힌 귀
+    P.moveTo(hx-4.3+o,hy-2.2); P.quadraticCurveTo(hx-4.7+o,hy-5.6,hx-3+o,hy-7.2); P.lineTo(hx-.3+o,hy-5.8); P.lineTo(hx+.2+o,hy-3.6); P.closePath();
+  }else{
+    const d=kind==='long'?6.6:3.4;   // 귀가 늘어지는 길이
+    P.moveTo(hx-2.2,hy-4.1); P.bezierCurveTo(hx-6.6,hy-4,hx-6.6,hy+d-1,hx-4,hy+d);
+    P.bezierCurveTo(hx-1.8,hy+d,hx-1.2,hy-1.2,hx-.6,hy-3.8); P.closePath();
+  }
+  return P;
+}
+function dogHead(L,hx,hy,happy){
+  const M=L.marks, O=L.line, Hd=new Path2D(), Sn=new Path2D(), up=L.ear==='up'||L.ear==='half';
+  Hd.ellipse(hx,hy,5.1,4.7,0,0,7); Sn.ellipse(hx+4,hy+1.6,3,2.25,0,0,7);
+  const near=earPath(L.ear,hx,hy,false), far=up?earPath(L.ear,hx,hy,true):null;
+  const bumps=[];   // 털 가장자리의 몽글몽글함: [x, y, 반지름]
+  if(L.fur==='curly')for(let a=3.0;a<6.5;a+=.52)bumps.push([hx+Math.cos(a)*4.6,hy+Math.sin(a)*4.3,1.65]);
+  if(L.fur==='wiry')for(let a=3.3;a<6.0;a+=.45)bumps.push([hx+Math.cos(a)*4.9,hy+Math.sin(a)*4.5,1.05]);
+  if(L.fur==='fluffy')bumps.push([hx-3.4,hy+2.9,1.9],[hx-1.6,hy+4,1.8]);
+  let beard=null; if(L.fur==='wiry'){beard=new Path2D(); beard.ellipse(hx+4.4,hy+3.5,2.6,1.7,0,0,7)}   // 부스스한 털의 턱수염
+  // 윤곽선
+  if(far)edge(far,O,1.1);
+  edge(Hd,O,1.1); edge(Sn,O,1.1); edge(near,O,1.1); if(beard)edge(beard,O,1.1);
+  bumps.forEach(b=>circ(b[0],b[1],b[2]+.55,O));
+  // 색
+  if(far)fillPath(far,L.earFar);
+  fillPath(Hd,L.col); fillPath(Sn,L.col);
+  bumps.forEach(b=>circ(b[0],b[1],b[2],L.col));
+  ctx.save(); const C=new Path2D(); C.addPath(Hd); C.addPath(Sn); ctx.clip(C);
+  if(M.cheeks)ell(hx+2.4,hy+3.2,4.8,2.9,L.col2);                                    // 볼과 턱
+  ell(hx+4.3,hy+2.1,2.9,2,M.cheeks||M.chest?L.col2:L.belly);                         // 주둥이
+  if(M.mask)ell(hx+4.6,hy+1.3,3.3,2.7,L.dark);                                      // 짙은 주둥이
+  if(M.eyePatch)fillPath(blobPath(hx+1.2,hy-1.4,2.7,L.spots[0].k),L.spotCol);       // 눈가의 얼룩
+  if(M.blaze){ctx.fillStyle=L.col2; ctx.beginPath(); ctx.moveTo(hx+1,hy-5.2); ctx.quadraticCurveTo(hx+2.4,hy-1.6,hx+1.9,hy+.8);
+    ctx.lineTo(hx+7,hy+.6); ctx.quadraticCurveTo(hx+3.8,hy-2,hx+2.7,hy-5.2); ctx.fill()}
+  ctx.restore();
+  if(beard)fillPath(beard,M.mask?L.dark:L.col2);
+  fillPath(near,up&&!L.darkEar?L.col:L.earCol); edge(near,O,.4);
+  if(L.ear==='up'){ctx.fillStyle='#f3b9a6'; ctx.beginPath(); ctx.moveTo(hx-3.3,hy-3.6); ctx.quadraticCurveTo(hx-3.5,hy-6.6,hx-2.3,hy-7.6); ctx.quadraticCurveTo(hx-1.2,hy-6,hx-1,hy-4.2); ctx.fill()}
+  if(L.ear==='half'){const F=new Path2D(); F.moveTo(hx-3,hy-7.2); F.lineTo(hx-.3,hy-5.8); F.lineTo(hx+1.3,hy-4.4); F.quadraticCurveTo(hx-1.4,hy-4.6,hx-3,hy-7.2);
+    fillPath(F,L.darkEar?tint(L.dark,.12):tint(L.col,-.2)); edge(F,O,.4)}                // 접힌 귀 끝
+  if(L.fur==='curly'){circ(hx-4,hy+2.2,2.5,O); circ(hx-4,hy+2.2,2,L.earCol)}            // 귀 끝의 방울
+  if(L.fur==='long')ell(hx+.2,hy-3.6,3.6,1.9,L.col2);                                   // 앞머리
+  if(L.fur==='wiry')ell(hx+1.9,hy-2.8,1.7,.8,L.col2,-.35);                              // 눈썹 털
+  if(L.darkFace)circ(hx+1.5,hy-.9,1.4,'#b07a44');                                       // 짙은 털에서는 눈동자 테두리를 밝게
+  circ(hx+1.5,hy-.9,L.darkFace?.95:1.1,'#1f1512'); circ(hx+1.9,hy-1.3,.4,'#ffffff');    // 눈
+  if(M.brows)circ(hx+1.8,hy-3,.62,L.col2);
+  ell(hx+6.6,hy+.8,1.1,.9,'#2b1d1a'); circ(hx+6.3,hy+.5,.26,'rgba(255,255,255,.6)');    // 코
+  ctx.strokeStyle=L.darkFace||M.mask?'#9a8478':'#5a3a2a'; ctx.lineWidth=.5; ctx.lineCap='round';   // 입
+  ctx.beginPath(); ctx.moveTo(hx+6.2,hy+1.8); ctx.quadraticCurveTo(hx+5.2,hy+3.5,hx+3.2,hy+3); ctx.stroke();
+  if(happy)ell(hx+4.9,hy+3.8,.9,1.15,'#ff8fa3');                                        // 혀
+  if(!L.darkFace)ell(hx+.2,hy+1.7,1.25,.72,'rgba(255,130,140,.4)');
+}
+function dogTail(L,x,y,wag){   // x,y = 꼬리가 붙는 자리
+  const O=L.line;
+  ctx.save(); ctx.translate(x,y); ctx.rotate(wag*.55); ctx.lineCap='round';
+  if(L.tail==='curl'){
+    for(const [w,c] of [[3.7,O],[2.6,L.col]]){ctx.strokeStyle=c; ctx.lineWidth=w; ctx.beginPath(); ctx.arc(-.6,-2.5,2.2,Math.PI*.55,Math.PI*2.05); ctx.stroke()}
+    if(L.marks.chest){ctx.strokeStyle=L.col2; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(-.6,-2.5,1.6,Math.PI*.8,Math.PI*1.9); ctx.stroke()}
+  }else if(L.tail==='stub'){circ(-.5,.3,2.2,O); circ(-.5,.3,1.65,L.col)}
+  else if(L.tail==='plume'){
+    const P=new Path2D(); P.moveTo(.8,.9); P.bezierCurveTo(-3.6,1.6,-7.6,-2.4,-5.6,-7.8); P.bezierCurveTo(-3.6,-6.2,-.6,-4,1,-1.2); P.closePath();
+    edge(P,O,1.1); fillPath(P,L.col); ctx.save(); ctx.clip(P); ell(-5.2,-1.6,2.2,4.6,L.marks.chest?L.col2:L.belly,-.5); ctx.restore();
+  }else{
+    for(const [w,c] of [[2.9,O],[1.9,L.col]]){ctx.strokeStyle=c; ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(.4,.4); ctx.quadraticCurveTo(-3.6,-.6,-4.6,-5.4); ctx.stroke()}
+    if(L.tail==='pom'){circ(-4.7,-6.2,2.5,O); circ(-4.7,-6.2,1.95,L.col)}
+    else if(L.marks.tip)circ(-4.55,-5.3,.95,L.col2);
+  }
+  ctx.restore();
+}
+function dogLeg(L,x,top,swing,c,sock){
+  const fx=x+swing, O=L.line;
+  line(x,top,fx,-1.3,3.6,O); ell(fx+.5,-.95,2.25,1.55,O);
+  line(x,top,fx,-1.3,2.5,c);
+  if(sock)line(x+swing*.55,top+(-1.3-top)*.55,fx,-1.3,2.5,L.col2);
+  ell(fx+.5,-.95,1.7,1.05,sock?L.col2:c);
+}
+function drawDog(d,t,ribbon){
+  const L=d.look, M=L.marks, O=L.line, f=d.dir>=0?1:-1, s=L.size*DOG_SCALE, bl=L.body, ll=3.2*L.leg;
+  const by=-(ll+3), back=-6.4*bl, front=5.2*bl, top=by-3.8, bot=by+3.3, hx=front+1.6, hy=by-5.4;
+  const mv=d.moving, ph=t*14, sw=mv?Math.sin(ph)*1.9:0, bob=mv?Math.abs(Math.sin(ph))*.8:Math.sin(t*3)*.25, wag=Math.sin(t*(mv?18:9));
+  if(d.swim){   // 헤엄칠 때는 머리만 물 위로 나온다
+    const k=(t*1.4)%1;
+    ctx.strokeStyle='rgba(255,255,255,.75)'; ctx.lineWidth=.9; ctx.globalAlpha=1-k;
+    ctx.beginPath(); ctx.ellipse(d.x,d.y-2,7+k*7,2.6+k*2.4,0,0,7); ctx.stroke(); ctx.globalAlpha=1;
+    ctx.save(); ctx.translate(d.x-f*(hx*s-2),d.y-7-hy*s+Math.sin(t*5)*.5); ctx.scale(f*s,s); dogHead(L,hx,hy,true); ctx.restore();
+    ell(d.x+f*2,d.y-1.4,8*s,2.2,'#5fbde6');
+    return;
+  }
+  shadow(d.x,d.y,7.6*s*bl,2.3*s);
+  ctx.save(); ctx.translate(d.x,d.y-bob); ctx.scale(f*s,s);
+  // 몸: 가슴이 깊고 허리가 살짝 들어간 모양
+  const B=new Path2D();
+  B.moveTo(back+2,top+.6);
+  B.bezierCurveTo(back/2,top-.6,front-3,top-.9,front,top+.4);
+  B.bezierCurveTo(front+2.3,top+1.6,front+2.3,bot-1.2,front-.4,bot);
+  B.bezierCurveTo(front-3.5,bot+.5,back+4,bot-.9,back+1.6,bot-.2);
+  B.bezierCurveTo(back-1.3,bot-.6,back-1.5,top+1.8,back+2,top+.6);
+  const N=new Path2D();   // 목
+  N.moveTo(front-3,top+.3); N.lineTo(hx-3.4,hy+1); N.lineTo(hx+1.8,hy+3.8); N.lineTo(front+1.9,by+.8); N.closePath();
+  const bumps=[];         // 털 가장자리: [x, y, 반지름, 가슴 쪽인지]
+  if(L.fur==='curly'){
+    for(let x=back+1.4;x<front;x+=1.9)bumps.push([x,top+.5,1.65]);
+    bumps.push([back+.2,by-.6,1.65],[back+.2,by+1.4,1.65],[front+1.6,by-.4,1.65,1],[front+1.4,by+1.6,1.65,1]);
+  }
+  if(L.fur==='wiry'){let i=0; for(let x=back+1;x<front;x+=1.5)bumps.push([x,top+.75-(i++%2)*.5,1.05])}
+  if(L.fur==='fluffy')bumps.push([front+1.9,by-1.3,1.9,1],[front+2,by+.9,1.9,1],[front+1,by+2.6,1.7,1],[back-.3,by-.3,1.9],[back,by+1.7,1.8]);
+  let skirt=null;         // 긴 털: 바닥 가까이 늘어지는 털
+  if(L.fur==='long'){
+    skirt=new Path2D(); const x0=back+.2, x1=front+.6, n=5, w=(x1-x0)/n;
+    skirt.moveTo(x0,by-1.4); skirt.lineTo(x1,by-1.4); skirt.lineTo(x1,-2.4);
+    for(let i=0;i<n;i++)skirt.quadraticCurveTo(x1-w*(i+.5),.2,x1-w*(i+1),-2.4);
+    skirt.closePath();
+  }
+  // 윤곽선
+  edge(B,O,1.1); edge(N,O,1.1); bumps.forEach(b=>circ(b[0],b[1],b[2]+.55,O)); if(skirt)edge(skirt,O,1.1);
+  // 꼬리, 뒤쪽 다리
+  dogTail(L,back+1.4,top+1.8,wag);
+  dogLeg(L,back+4.3,by+1.4,sw,L.shade,M.socks); dogLeg(L,front-3.3,by+1.4,-sw,L.shade,M.socks);
+  // 몸 색과 무늬
+  fillPath(B,L.col); fillPath(N,L.col); bumps.forEach(b=>circ(b[0],b[1],b[2],b[3]&&M.chest?L.col2:L.col));
+  ctx.save(); ctx.clip(B);
+  if(M.chest){ell(front-.5,bot+.4,6.2*bl,3,L.col2); ell(front+1.3,by+.6,2.7,3.9,L.col2)}
+  else ell(.4,bot+.7,5.2*bl,2.3,L.belly);
+  if(M.saddle){ctx.fillStyle=L.dark; ctx.beginPath(); ctx.moveTo(back-2,top-2); ctx.lineTo(front-2.8,top-2);
+    ctx.bezierCurveTo(front-2.2,by-.8,front-5,by+.9,0,by+.1); ctx.bezierCurveTo(back+3,by-.5,back+1,by+1.5,back-2,by+.9); ctx.closePath(); ctx.fill()}
+  if(L.spotCol)L.spots.forEach(p=>fillPath(blobPath(p.x*bl,by+p.y,p.r,p.k),L.spotCol));
+  const g=ctx.createLinearGradient(0,top,0,bot); g.addColorStop(.45,'rgba(60,30,10,0)'); g.addColorStop(1,'rgba(60,30,10,.16)');
+  ctx.fillStyle=g; ctx.fillRect(back-3,top-3,front-back+8,bot-top+6);                   // 아래쪽이 살짝 어두운 음영
+  if(L.fur==='curly'){ctx.strokeStyle=L.lite; ctx.lineWidth=.5; for(let x=back+2.4;x<front-.5;x+=2.6){ctx.beginPath(); ctx.arc(x,by-.6+((x*7)%3)*.7,1.1,Math.PI*1.1,Math.PI*1.9); ctx.stroke()}}
+  ctx.restore();
+  if(M.chest){ctx.save(); ctx.clip(N); ell(hx+.8,hy+4.8,3,3.6,L.col2); ctx.restore()}   // 가슴의 밝은 털이 목까지 이어진다
+  // 앞쪽 다리
+  dogLeg(L,back+2.7,by+1.4,-sw,L.col,M.socks); dogLeg(L,front-1.7,by+1.4,sw,L.col,M.socks);
+  if(skirt){fillPath(skirt,L.col); ctx.strokeStyle=L.shade; ctx.lineWidth=.4; for(let x=back+2;x<front;x+=2.3){ctx.beginPath(); ctx.moveTo(x,by+.5); ctx.lineTo(x-.3,-2.2); ctx.stroke()}}
+  if(ribbon){line(hx-3,hy+1.6,hx+.6,hy+4,1.6,ribbon); ell(hx-3.6,hy+3.6,1.9,1.2,ribbon,.7); ell(hx-1.6,hy+5.2,1.9,1.2,ribbon,-.4); circ(hx-2.2,hy+3.8,1.15,ribbon)}
+  dogHead(L,hx,hy,mv);
+  ctx.restore();
+  const topY=d.y+(hy-10)*s;
+  if(d.alert>0){circ(d.x,topY-3,4.4,'#fff8ef'); rr(d.x-.9,topY-6,1.8,4.2,.9,'#e8565b'); circ(d.x,topY-.4,.95,'#e8565b')}   // 느낌표
+  else if(d.sit>0){rr(d.x-6,topY-6,12,6,3,'#fff8ef'); for(let i=-1;i<=1;i++)circ(d.x+i*3,topY-3,.9,'#7a5a4e')}            // 버티는 중
+}
+/* 강아지 한 마리를 작은 캔버스에 그린다 (고르기 칸, 정보 화면, 사진으로 만들기 미리보기) */
+function drawDogOn(c,dna,k){
+  const main=ctx, d=dogFrom(dna); ctx=c.getContext('2d');
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,c.width,c.height);
+  k=k||c.width/50; ctx.setTransform(k,0,0,k,c.width/2-2*k,c.height-4*k);
+  drawDog({x:0,y:0,dir:1,moving:false,look:d.look,alert:0},0,null); ctx=main;
+}
+/* 확인용: 보호소에서 나올 만한 아이들을 한 화면에 늘어놓는다. 콘솔에서 __beanpawVillage.gallery() 로 연다. 누르면 닫힌다. */
+function dogGallery(){
+  const c=document.createElement('canvas'), main=ctx;
+  c.width=960; c.height=570; c.style.cssText='position:fixed;left:0;top:0;z-index:99;background:#9bdc82;max-width:100%';
+  c.onclick=()=>c.remove(); document.body.appendChild(c); ctx=c.getContext('2d');
+  for(let i=0;i<16;i++){
+    const d=dogFrom(randomDna());
+    ctx.setTransform(4.2,0,0,4.2,105+(i%4)*240,112+Math.floor(i/4)*140);
+    drawDog({x:0,y:0,dir:1,moving:false,look:d.look,alert:0},i,null);
+    ctx.font='600 3.4px sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#4a3027'; ctx.fillText(describeDog(d.dna),0,5.5);
+  }
+  ctx=main;
+}
+function drawItem(it,t){
+  const b=Math.sin(t*3+it.x)*1.1, y=it.y-5-b;
+  ell(it.x,it.y,4,1.4,'rgba(40,70,30,.2)'); circ(it.x,y,6.5,'rgba(255,255,255,.2)');
+  if(it.kind==='bone'){
+    line(it.x-3,y,it.x+3,y,2.3,'#fffaf0');
+    for(const [a,c] of [[-3.5,-1.2],[-3.5,1.2],[3.5,-1.2],[3.5,1.2]])circ(it.x+a,y+c,1.45,'#fffaf0');
+  }else{
+    circ(it.x,y,3.8,'#ff6f91'); circ(it.x-1.2,y-1.3,1.2,'#ffd0dc');
+    const a=t*2; for(let i=0;i<4;i++)line(it.x+Math.cos(a+i*1.57)*5.5,y+Math.sin(a+i*1.57)*5.5,it.x+Math.cos(a+i*1.57)*7,y+Math.sin(a+i*1.57)*7,.9,'#fff8c4');
+  }
+}
+function drawHeart(h){ctx.globalAlpha=Math.max(0,1-h.t/1.1); heart(h.x,h.y-h.t*16,3.2,'#ff6f91'); ctx.globalAlpha=1}
+function drawVillage(t){
+  const gx=Math.max(0,Math.min(MW*T-VW,player.x-VW/2)), gy=Math.max(0,Math.min(MH*T-VH,player.y-VH*.55));
+  if(!camInit){camX=gx;camY=gy;camInit=true}else{camX+=(gx-camX)*.14;camY+=(gy-camY)*.14}
+  ctx.setTransform(SC,0,0,SC,-camX*SC,-camY*SC);
+  drawGround(t);
+  drawBench();
+  // 서 있는 것들은 발 위치 순서로 그려서 앞뒤가 맞게 한다
+  const list=[];
+  visTiles(2,(tx,ty,v)=>{if(v===TREE)list.push({y:ty*T+T-1,f:()=>drawTree(tx*T+8,ty*T+T-1,t)})});
+  buildings.forEach(b=>list.push({y:b.ty*T-1,f:()=>drawBuilding(b)}));
+  items.forEach(it=>list.push({y:it.y,f:()=>drawItem(it,t)}));
+  npcs.forEach(n=>list.push({y:n.y,f:()=>drawDog(n,t+n.hx,null)}));
+  others.forEach(o=>{
+    if(o.sc!=='v')return;   // 집 안에 있는 사람은 마을에서 보이지 않는다
+    list.push({y:o.dog.y,f:()=>drawDog(o.dog,t+o.ph,o.dog.ribbon)});
+    list.push({y:o.y,f:()=>{drawPerson(o,t); drawName(o.x,o.y-27,o.name)}});
+  });
+  list.push({y:dog.y,f:()=>drawDog(dog,t,S.ribbon)});
+  list.push({y:player.y,f:()=>{drawPerson(player,t); if(net.on)drawName(player.x,player.y-27,S.name)}});
+  list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
+  hearts.forEach(drawHeart);
+  // 따뜻한 햇빛 느낌
+  ctx.setTransform(1,0,0,1,0,0);
+  const sun=ctx.createLinearGradient(0,0,0,cv.height); sun.addColorStop(0,'rgba(255,236,190,.16)'); sun.addColorStop(.5,'rgba(255,236,190,0)');
+  ctx.fillStyle=sun; ctx.fillRect(0,0,cv.width,cv.height);
+}
+
+/* ================= 파트너 강아지: 성향에 따른 행동 ================= */
+const has=id=>dog.traits.some(t=>t.id===id);
+function setMyDog(dna){
+  Object.assign(dog,dogFrom(dna));
+  dog.swimT=0; dog.swim=false; dog.sit=0; dog.sitCd=null; if(dog.sniff)dog.sniff=null;
+}
+const tileAt=e=>at(Math.floor(e.x/T),Math.floor((e.y-3)/T));
+function nearWater(e,r){   // 가까운 연못 안쪽 칸 (가장자리 말고)
+  const cx=Math.floor(e.x/T), cy=Math.floor(e.y/T); let best=null, bd=1e9;
+  for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){
+    if(at(x,y)!==WATER||at(x+1,y)!==WATER||at(x-1,y)!==WATER||at(x,y+1)!==WATER||at(x,y-1)!==WATER)continue;
+    const p={x:x*T+8,y:y*T+11}, d=dist(p,e); if(d<bd){bd=d;best=p}
+  }
+  return best;
+}
+function dropSniff(){hidden.splice(hidden.indexOf(dog.sniff),1); hidden.push(freeSpot()); dog.sniff=null}
+function updateDog(dt){
+  dog.alert=Math.max(0,dog.alert-dt); dog.sit=Math.max(0,(dog.sit||0)-dt); dog.swimCd=Math.max(0,(dog.swimCd||0)-dt);
+  // 물놀이 좋아함: 물가에 가면 뛰어든다
+  if(has('water')&&!dog.sniff&&!dog.swimT&&dog.swimCd<=0){
+    const w=nearWater(dog,4);
+    if(w){dog.swimT=6; dog.goal=w; dog.alert=1; dog.sit=0; toast('물이다! 첨벙 뛰어들어요')}
+  }
+  if(dog.swimT){
+    dog.swimT-=dt;
+    if(dist(dog.goal,dog)<5){   // 연못 안을 이리저리 헤엄친다
+      const w=nearWater({x:dog.goal.x+(Math.random()-.5)*60,y:dog.goal.y+(Math.random()-.5)*40},2); if(w)dog.goal=w;
+    }
+    if(dog.swimT<=0){dog.swimT=0; dog.swimCd=30; dog.goal=null; hearts.push({x:dog.x,y:dog.y-14,t:0}); toast('신나게 헤엄쳤어요!')}
+  }
+  // 마이웨이: 가끔 앉아서 버틴다
+  if(has('stubborn')&&!dog.swimT&&!dog.sniff){
+    dog.sitCd=(dog.sitCd==null?12:dog.sitCd)-dt;
+    if(dog.sitCd<=0){dog.sit=2.4; dog.sitCd=16+Math.random()*10}
+  }
+  // 숨은 보물 냄새: 후각 능력치가 높을수록, 킁킁 탐지가 있으면 더 멀리서 맡는다
+  if(!dog.sniff&&!dog.swimT){
+    const R=28+dog.stats.nose*3+(has('nose')?18:0), h=hidden.find(h=>dist(h,dog)<R);
+    if(h){dog.sniff=h; dog.alert=1; dog.sit=0}
+  }
+  const goal=dog.swimT?dog.goal:(dog.sniff||player), gd=dist(goal,dog);
+  const stay=goal===player?(has('guard')?11:18):1;   // 든든한 경호: 더 바짝 붙는다
+  dog.moving=false;
+  if(dog.sniff&&gd<4){
+    items.push({x:dog.sniff.x,y:dog.sniff.y,kind:'ball'}); dropSniff(); toast('킁킁! 뭔가 찾았어요');
+  }else if(gd>stay&&!(dog.sit>0&&goal===player)){
+    const sp=Math.min(dog.swimT?46:(dog.sniff?84:88),gd*4+6)*dt, dx=(goal.x-dog.x)/gd*sp, dy=(goal.y-dog.y)/gd*sp;
+    dog.moving=moveBy(dog,dx,dy,!!dog.swimT||tileAt(dog)===WATER);   // 헤엄치는 동안과 물에서 나올 때만 물을 지나간다
+    if(Math.abs(dx)>.05)dog.dir=dx>0?1:-1;
+    if(!dog.moving&&dog.sniff)dropSniff();
+    if(!dog.moving&&dog.swimT){dog.swimT=0; dog.swimCd=10; dog.goal=null}
+  }
+  dog.swim=tileAt(dog)===WATER;
+  // 땅파기: 걷다 보면 간식을 파낸다
+  if(has('dig')&&dog.moving&&!dog.swim){
+    dog.digT=(dog.digT||0)+dt;
+    if(dog.digT>14){dog.digT=0; dog.alert=.8; S.treats+=1; hud(); toast('땅에서 간식을 파냈어요! 간식 +1')}
+  }
+  if(dist(dog,player)>120&&!dog.swimT){dog.x=player.x-8*player.dir; dog.y=player.y; dog.sniff=null; dog.swim=false}   // 너무 멀어지면 곁으로
+}
+
+/* ---------- 고르기 줄(글자 단추 / 색 고르기)을 만드는 공통 함수 ---------- */
+function optionRows(box,rows,obj,onChange){
+  box.textContent='';
+  rows.forEach(([title,key,opts])=>{
+    const row=document.createElement('div'), h=document.createElement('h3'), list=document.createElement('div');
+    row.className='wrow'; list.className='wopts'; h.textContent=title; row.append(h,list);
+    if(!opts){   // 색 고르기
+      const inp=document.createElement('input'); inp.type='color'; inp.value=obj[key]; inp.setAttribute('aria-label',title);
+      inp.oninput=()=>{obj[key]=inp.value; onChange()}; list.appendChild(inp);
+    }else opts.forEach(o=>{
+      const b=document.createElement('button'); b.className='chip'+(obj[key]===o[0]?' on':''); b.textContent=o[1];
+      b.onclick=()=>{obj[key]=o[0]; optionRows(box,rows,obj,onChange); onChange()}; list.appendChild(b);
+    });
+    box.appendChild(row);
+  });
+}
+const sheet=(id,on)=>{$(id).classList.toggle('on',on); modalOpen=on};
+function adoptDog(dna,name){
+  dna.name=(name||'').trim().slice(0,8)||pick(DOG_NAMES);
+  setMyDog(dna); dogChosen=true; save(); netProfile(); toast(dog.dna.name+'와(과) 가족이 됐어요!');
+}
+
+/* ---------- 파트너 정보 화면 ---------- */
+function barRow(label,ratio,text){
+  const row=document.createElement('div'), a=document.createElement('span'), track=document.createElement('i'), fill=document.createElement('b'), c=document.createElement('span');
+  row.className='bar'; a.textContent=label; c.textContent=text; fill.style.width=Math.round(ratio*100)+'%'; track.appendChild(fill); row.append(a,track,c);
+  return row;
+}
+function buildDogInfo(){
+  const d=dog.dna;
+  $('dTitle').textContent=d.name||'이름 없는 아이';
+  $('dSub').textContent=`${d.sex} · ${d.age}살 추정 · ${describeDog(d)}`;
+  const body=$('dBody'); body.textContent='';
+  const head=t=>{const h=document.createElement('h3'); h.textContent=t; body.appendChild(h)};
+  head('성향');
+  dog.traits.forEach(t=>{const p=document.createElement('div'), b=document.createElement('b'); p.className='trait'; b.textContent=t.name; p.append(b,t.desc); body.appendChild(p)});
+  head('능력치'); STATS.forEach(([k,n])=>body.appendChild(barRow(n,dog.stats[k]/10,dog.stats[k]+'/10')));
+  drawDogOn($('dcv'),d);
+}
+$('dogBtn').onclick=()=>{buildDogInfo(); sheet('dogInfo',true)};
+$('dClose').onclick=()=>sheet('dogInfo',false);
+$('dShelter').onclick=()=>{sheet('dogInfo',false); openAdopt(false)};
+$('dPhoto').onclick=()=>{sheet('dogInfo',false); openPhoto(false)};
+
+/* ---------- 보호소: 4~8마리 중 한 아이를 고른다 ---------- */
+let adoptList=[], adoptPick=-1, mustChoose=false;
+function buildAdopt(){
+  const grid=$('aGrid'); grid.textContent='';
+  adoptList.forEach((d,i)=>{
+    const el=document.createElement('button'), c=document.createElement('canvas'), b=document.createElement('b'), sp=document.createElement('span');
+    el.className='dcard'+(i===adoptPick?' on':''); c.width=210; c.height=150;
+    b.textContent=`${d.sex} · ${d.age}살 추정`; sp.textContent=d.traits.map(t=>TRAITS[t][0]).join(' · ');
+    el.append(c,b,sp); el.onclick=()=>{adoptPick=i; buildAdopt()}; grid.appendChild(el); drawDogOn(c,d);
+  });
+  $('aOk').disabled=adoptPick<0;
+}
+function newAdoptList(){adoptList=Array.from({length:4+Math.floor(Math.random()*5)},()=>randomDna()); adoptPick=-1; buildAdopt()}
+function openAdopt(first){
+  mustChoose=!!first; $('aClose').style.display=first?'none':''; $('aName').value='';
+  $('aText').textContent=first?'함께할 아이를 골라 주세요. 오늘 보호소에서 만날 수 있는 아이들이에요.':'오늘 보호소에서 만날 수 있는 아이들이에요. 고르면 지금 파트너와 바뀌어요.';
+  newAdoptList(); sheet('adopt',true);
+}
+$('aMore').onclick=newAdoptList;
+$('aClose').onclick=()=>sheet('adopt',false);
+$('aPhoto').onclick=()=>{sheet('adopt',false); openPhoto(mustChoose)};
+$('aOk').onclick=()=>{if(adoptPick<0)return; sheet('adopt',false); adoptDog(adoptList[adoptPick],$('aName').value)};
+
+/* ---------- 사진으로 내 강아지 만들기 ----------
+   사진은 이 기기 안에서 털색을 뽑는 데만 쓰고 어디에도 보내지 않는다.
+   귀·꼬리·무늬를 사진에서 알아내려면 서버의 AI가 필요해서, 지금은 사용자가 직접 맞춘다. */
+let photoDna=null, photoFirst=false;
+const PHOTO_ROWS=[['털색','c1'],['밝은 털 (배·가슴)','c2'],['무늬 색','c3'],['무늬','mark',MARKS],['귀','ear',EARS],['꼬리','tail',TAILS],['털','fur',FURS],
+  ['크기','size',SIZES],['흰 발','socks',[[0,'없음'],[1,'있음']]]];
+function coatFromImage(img){   // 사진 가운데에서 가장 많은 색과 그다음으로 많은 색을 찾는다
+  const n=48, c=document.createElement('canvas'), x=c.getContext('2d'), w=img.naturalWidth, h=img.naturalHeight, s=Math.min(w,h)*.7;
+  c.width=c.height=n; x.drawImage(img,(w-s)/2,(h-s)/2,s,s,0,0,n,n);
+  const px=x.getImageData(0,0,n,n).data, groups=[];
+  for(let y=0;y<n;y++)for(let u=0;u<n;u++){
+    const i=(y*n+u)*4, r=px[i], g=px[i+1], b=px[i+2];
+    if((g>r+18&&g>=b)||(b>r+18&&b>g))continue;                        // 풀밭이나 하늘처럼 초록·파랑이 강한 곳은 뺀다
+    const wt=1.5-Math.hypot(u-n/2,y-n/2)/(n*.7);                       // 가운데일수록 크게 친다
+    let q=groups.find(q=>Math.abs(q[0]-r)+Math.abs(q[1]-g)+Math.abs(q[2]-b)<75);
+    if(!q){q=[r,g,b,0]; groups.push(q)}
+    const t=q[3]+wt; q[0]=(q[0]*q[3]+r*wt)/t; q[1]=(q[1]*q[3]+g*wt)/t; q[2]=(q[2]*q[3]+b*wt)/t; q[3]=t;
+  }
+  groups.sort((a,b)=>b[3]-a[3]);
+  if(!groups.length)return null;
+  const second=groups[1]&&groups[1][3]>groups[0][3]*.18?rgbHex(groups[1]):null;
+  return {main:rgbHex(groups[0]),second};
+}
+function refreshPhoto(){drawDogOn($('pcv'),photoDna)}
+function openPhoto(first){
+  photoFirst=!!first; photoDna=randomDna(); photoDna.mark='none'; photoDna.socks=0; photoDna.blaze=0; photoDna.tip=0; photoDna.darkEar=0; photoDna.size=1;
+  $('pName').value=''; $('pShot').style.backgroundImage=''; $('pShot').firstElementChild.style.display=''; $('pFile').value='';
+  optionRows($('pRows'),PHOTO_ROWS,photoDna,refreshPhoto); refreshPhoto(); sheet('photoDog',true);
+}
+$('pFile').onchange=e=>{
+  const file=e.target.files&&e.target.files[0]; if(!file)return;
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{
+    const coat=coatFromImage(img);
+    if(coat){
+      photoDna.c1=coat.main; photoDna.c2=lum(coat.main)>640?WHITE:blend([[coat.main,.45],[WHITE,.55]]);
+      if(coat.second){   // 둘째 색이 더 밝으면 가슴 털로, 더 어두우면 무늬 색으로 쓴다
+        if(lum(coat.second)>lum(coat.main)+60){photoDna.c2=coat.second; photoDna.mark='chest'}
+        else if(lum(coat.second)<lum(coat.main)-60){photoDna.c3=coat.second; photoDna.mark='patch'}
+      }
+    }
+    $('pShot').style.backgroundImage=`url("${url}")`; $('pShot').firstElementChild.style.display='none';
+    optionRows($('pRows'),PHOTO_ROWS,photoDna,refreshPhoto); refreshPhoto();
+  };
+  img.onerror=()=>toast('사진을 읽지 못했어요');
+  img.src=url;
+};
+$('pCancel').onclick=()=>{sheet('photoDog',false); if(photoFirst)openAdopt(true)};
+$('pOk').onclick=()=>{sheet('photoDog',false); adoptDog(photoDna,$('pName').value)};
+
+/* ================= 옷장: 아바타 꾸미기 ================= */
+const WARD=[
+  ['머리 모양','hair',HAIRS],['머리 색','hairCol',HAIR_COLS],['피부','skin',SKINS],
+  ['상의','top',TOPS],['상의 색','topCol',TOP_COLS],['하의 색','botCol',BOT_COLS],
+  ['모자','hat',HATS],['모자 색','hatCol',TOP_COLS],
+];
+function buildWard(){
+  const box=$('wRows'); box.textContent='';
+  WARD.forEach(([title,key,opts])=>{
+    const row=document.createElement('div'), h=document.createElement('h3'), list=document.createElement('div');
+    row.className='wrow'; list.className='wopts'; h.textContent=title; row.append(h,list);
+    opts.forEach(o=>{
+      const isCol=typeof o==='string', val=isCol?o:o[0], b=document.createElement('button');
+      b.className=(isCol?'sw':'chip')+(S.look[key]===val?' on':'');
+      if(isCol){b.style.background=val; b.setAttribute('aria-label',title)}else b.textContent=o[1];
+      b.onclick=()=>{S.look[key]=val; buildWard(); drawWardPreview()};
+      list.appendChild(b);
+    });
+    box.appendChild(row);
+  });
+}
+function drawWardPreview(){
+  const c=$('wcv'), main=ctx; ctx=c.getContext('2d');
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,c.width,c.height);
+  ctx.setTransform(5.4,0,0,5.4,c.width/2,c.height-22);
+  drawPerson({x:0,y:0,dir:1,face:'down',moving:false,look:S.look},0);
+  ctx=main;
+}
+function openWard(){modalOpen=true; $('wName').value=S.name; buildWard(); drawWardPreview(); $('ward').classList.add('on')}
+function closeWard(){
+  const n=$('wName').value.trim().slice(0,8); if(n)S.name=n;
+  modalOpen=false; $('ward').classList.remove('on'); save(); netProfile();
+}
+$('wardBtn').onclick=openWard;
+$('wDone').onclick=closeWard;
+
+/* ================= 멀티플레이 ================= */
+/* 같은 서버(server.js)에 접속한 사람들이 마을에서 서로 보인다.
+   서버 주소가 없거나 연결이 안 되면 혼자 하는 모드로 그대로 동작한다.
+   간식·보물·마을 강아지·집 안은 아직 각자 따로다. 서로 보이는 것은 사람과 파트너 강아지뿐이다. */
+const SERVER_URL='';   // 서버를 인터넷에 올린 뒤 채운다. 예: 'wss://서버-주소/ws'
+const others=new Map();
+const net={ws:null,id:null,on:false,ever:false,dead:false,tries:0,acc:0,last:''};
+function netUrl(){
+  const q=new URLSearchParams(location.search).get('server');
+  if(q)return q;
+  if(SERVER_URL)return SERVER_URL;
+  if(/\.github\.io$/.test(location.hostname))return null;   // GitHub Pages에는 서버가 없으니 혼자 하는 모드로 연다
+  if(location.protocol==='http:'||location.protocol==='https:')return (location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws';
+  return null;   // 파일을 직접 연 경우
+}
+const myProfile=()=>({name:S.name,look:S.look,ribbon:S.ribbon,dog:dog.dna});
+const myState=()=>({x:Math.round(player.x),y:Math.round(player.y),dir:player.dir,face:player.face,mv:player.moving,
+  dx:Math.round(dog.x),dy:Math.round(dog.y),dd:dog.dir,dm:dog.moving,ds:!!dog.swim,sc:scene==='home'?'h':'v'});
+function netSend(o){if(net.on)try{net.ws.send(JSON.stringify(o))}catch(e){}}
+function netProfile(){netSend({t:'look',...myProfile()})}
+function netStatus(){
+  const el=$('netPill');
+  if(!netUrl()){el.style.display='none';return}
+  el.style.display='block';
+  el.textContent=net.on?`👥 ${others.size+1}명`:(net.dead?'혼자 하는 중':'연결 중…');
+}
+function addOther(p){
+  others.set(p.id,{id:p.id,name:p.name,look:p.look,x:p.x,y:p.y,tx:p.x,ty:p.y,dir:p.dir,face:p.face,moving:p.mv,sc:p.sc,ph:Math.random()*6,
+    dog:{...dogFrom(p.dog),x:p.dx,y:p.dy,tx:p.dx,ty:p.dy,dir:p.dd,moving:p.dm,swim:!!p.ds,alert:0,ribbon:p.ribbon}});
+}
+function netConnect(){
+  const url=netUrl(); if(!url||!/^wss?:\/\//.test(url)){netStatus();return}
+  let ws; try{ws=new WebSocket(url)}catch(e){net.dead=true;netStatus();return}
+  net.ws=ws;
+  ws.onopen=()=>{net.on=true; net.ever=true; net.tries=0; net.last=''; netSend({t:'hello',...myProfile(),...myState()}); netStatus()};
+  ws.onmessage=ev=>{
+    let m; try{m=JSON.parse(ev.data)}catch(e){return}
+    const o=others.get(m.id);
+    if(m.t==='welcome'){net.id=m.id; others.clear(); m.players.forEach(addOther)}
+    else if(m.t==='join'){addOther(m.p); toast(m.p.name+' 님이 마을에 왔어요')}
+    else if(m.t==='leave'){if(o)toast(o.name+' 님이 나갔어요'); others.delete(m.id)}
+    else if(m.t==='s'&&o){
+      o.tx=m.x; o.ty=m.y; o.dir=m.dir; o.face=m.face; o.moving=m.mv; o.dog.tx=m.dx; o.dog.ty=m.dy; o.dog.dir=m.dd; o.dog.moving=m.dm; o.dog.swim=!!m.ds;
+      if(o.sc!==m.sc){o.sc=m.sc; o.x=m.x; o.y=m.y; o.dog.x=m.dx; o.dog.y=m.dy}   // 집을 드나들 때는 미끄러지지 않고 바로 옮긴다
+    }
+    else if(m.t==='look'&&o){o.name=m.name; o.look=m.look; o.dog.ribbon=m.ribbon; Object.assign(o.dog,dogFrom(m.dog))}
+    else if(m.t==='emote'&&o&&o.sc==='v'){
+      hearts.push({x:o.x,y:o.y-22,t:0});
+      if(m.to===net.id){hearts.push({x:player.x,y:player.y-22,t:.15}); toast(o.name+' 님이 인사했어요!')}
+    }
+    netStatus();
+  };
+  ws.onclose=()=>{
+    net.on=false; others.clear();
+    if(net.ever||net.tries++<2)setTimeout(netConnect,3000); else net.dead=true;   // 서버가 없는 곳에서는 몇 번만 시도하고 그만둔다
+    netStatus();
+  };
+  ws.onerror=()=>{};
+}
+function netTick(dt){
+  const k=Math.min(1,dt*12);
+  others.forEach(o=>{o.x+=(o.tx-o.x)*k; o.y+=(o.ty-o.y)*k; o.dog.x+=(o.dog.tx-o.dog.x)*k; o.dog.y+=(o.dog.ty-o.dog.y)*k});
+  if(!net.on)return;
+  net.acc+=dt; if(net.acc<.1)return; net.acc=0;   // 1초에 10번까지, 달라졌을 때만 보낸다
+  const s=myState(), key=JSON.stringify(s);
+  if(key!==net.last){net.last=key; netSend({t:'s',...s})}
+}
+function greetPlayer(o){
+  hearts.push({x:o.x,y:o.y-22,t:0},{x:player.x,y:player.y-22,t:.15});
+  netSend({t:'emote',to:o.id}); toast(o.name+' 님에게 인사했어요');
+}
+
+/* ================= 그리기: 우리 집 ================= */
+function drawRoom(){
+  const W=RW*T, D=RH*T, wl=WALLS[H.wall%WALLS.length], fl=FLOORS[H.floor%FLOORS.length];
+  ctx.fillStyle='#3a2a22'; ctx.fillRect(camX-2,camY-2,VW+4,VH+4);
+  rr(-5,-WALL-5,W+10,D+WALL+10,8,'#6b4a3a');                        // 바깥 틀
+  rr(MAT.tx*T-2,D,T+4,5,0,'#c79668');                              // 현관 문턱
+  // 뒷벽
+  rr(0,-WALL,W,WALL+4,4,wl.c);
+  for(let x=8;x<W;x+=16)rr(x-1.5,-WALL+3,3,WALL-10,1.5,wl.p);
+  rr(0,-6,W,6,0,'#fff8ef'); rr(0,-1.5,W,1.5,0,'rgba(0,0,0,.12)');   // 걸레받이
+  const wx=22;                                                     // 창문
+  rr(wx-2,-WALL+6,30,20,3,'#fff8ef'); rr(wx,-WALL+8,26,16,2,'#aee1f7');
+  ell(wx+8,-WALL+13,5,2.2,'rgba(255,255,255,.85)'); ell(wx+17,-WALL+18,6,2.2,'rgba(255,255,255,.6)');
+  rr(wx+12.4,-WALL+8,1.2,16,0,'#fff8ef'); rr(wx-4,-WALL+25,34,2.5,1.2,'#fff8ef');
+  const px=W-50;                                                   // 액자
+  rr(px,-WALL+7,18,15,2,'#b5825c'); rr(px+2,-WALL+9,14,11,1,'#fff8ef'); heart(px+9,-WALL+14.5,3,'#ff9db0');
+  // 바닥
+  ctx.save(); ctx.beginPath(); ctx.rect(0,0,W,D); ctx.clip();
+  ctx.fillStyle=fl.c; ctx.fillRect(0,0,W,D);
+  if(fl.n==='타일'){for(let y=0;y<RH;y++)for(let x=0;x<RW;x++)if((x+y)%2)rr(x*T,y*T,T,T,0,fl.p)}
+  else if(fl.n==='카펫'){for(let y=0;y<D;y+=4)for(let x=(y%8)/2;x<W;x+=8)circ(x+2,y+2,.55,fl.p)}
+  else{for(let y=0;y<D;y+=8){rr(0,y+7.2,W,.8,0,fl.p); for(let x=(y/8%2)*14+10;x<W;x+=28)rr(x,y,.8,7.2,0,fl.p)}}
+  const sh=ctx.createLinearGradient(0,0,0,14); sh.addColorStop(0,'rgba(0,0,0,.14)'); sh.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=sh; ctx.fillRect(0,0,W,14);
+  ctx.restore();
+  rr(MAT.tx*T-3,D-9,T+6,8,3,'#e07a5f'); rr(MAT.tx*T-1,D-7,T+2,4,2,'#f2a48e');   // 현관 매트
+}
+function drawFurn(id,x,y){   // x,y = 가구가 차지하는 칸의 왼쪽 위
+  const d=FURN[id], w=d.w*T, h=d.h*T;
+  switch(id){
+  case 'rug':
+    rr(x+1,y+2,w-2,h-4,6,'#f2a48e'); rr(x+4,y+5,w-8,h-10,4,'#fbd3c5'); rr(x+8,y+9,w-16,h-18,3,'#f2a48e'); break;
+  case 'dogbed':
+    ell(x+w/2,y+h/2+2,w/2-1,h/2-1,'#6f9be0'); ell(x+w/2,y+h/2+1,w/2-4.5,h/2-3.8,'#dbe7fb'); break;
+  case 'bed':
+    shadow(x+w/2,y+h-1,w/2,3);
+    rr(x+1,y-6,w-2,h+4,4,'#b5825c'); rr(x+2.5,y-1,w-5,h-2,3.5,'#fff8ef');
+    rr(x+5,y+1,w-10,8,3.5,'#ffffff'); rr(x+5,y+6.5,w-10,2.5,1.2,'rgba(0,0,0,.06)');
+    rr(x+2.5,y+12,w-5,h-15,3.5,'#8fc7e8'); rr(x+2.5,y+12,w-5,4,2,'#b9def3'); break;
+  case 'sofa':
+    shadow(x+w/2,y+h-1,w/2,2.6);
+    rr(x+1,y-9,w-2,14,4,'#e58f74'); rr(x,y-2,w,h-1,4,'#f2a48e');
+    rr(x,y-5,5,h+2,2.5,'#e58f74'); rr(x+w-5,y-5,5,h+2,2.5,'#e58f74');
+    rr(x+6,y+1,w/2-7,7,2.5,'#f8bfae'); rr(x+w/2+1,y+1,w/2-7,7,2.5,'#f8bfae'); break;
+  case 'table':
+    shadow(x+w/2,y+h-1,w/2-1,2.6);
+    rr(x+3,y+3,2.6,h-4,1.2,'#9a6a48'); rr(x+w-5.6,y+3,2.6,h-4,1.2,'#9a6a48');
+    rr(x+1,y-3,w-2,10,3,'#c79668'); rr(x+1,y-3,w-2,6.5,3,'#dcae80');
+    circ(x+w/2,y,2.6,'#fff8ef'); circ(x+w/2,y,1.5,'#ff9db0'); break;
+  case 'chair':
+    shadow(x+8,y+h-1,6,2.2);
+    rr(x+3,y-8,10,11,3,'#c79668'); rr(x+5,y-6,6,6,2,'#dcae80');
+    rr(x+3.5,y+8,2,6,1,'#9a6a48'); rr(x+10.5,y+8,2,6,1,'#9a6a48'); rr(x+2.5,y+3,11,6,2.5,'#f2a48e'); break;
+  case 'shelf':
+    shadow(x+w/2,y+h-1,w/2,2.6);
+    rr(x+1,y-20,w-2,h+19,3,'#9a6a48'); rr(x+3,y-18,w-6,h+15,2,'#7d5238');
+    for(let r=0;r<3;r++){
+      const sy=y-17+r*10.5;
+      for(let i=0;i<8;i++){const bh=6+((i*3+r*5)%3); rr(x+4+i*3.1,sy+8.5-bh,2.5,bh,.6,['#ff9db0','#8fc7e8','#ffe08a','#9bdc82','#c9a7e8'][(i+r*2)%5])}
+      rr(x+3,sy+8.5,w-6,1.6,0,'#b5825c');
+    }
+    break;
+  case 'plant':
+    shadow(x+8,y+h-1,5.5,2);
+    circ(x+4.5,y-3,4.6,'#3d9a57'); circ(x+11.5,y-3,4.6,'#3d9a57'); circ(x+8,y-8,5.6,'#48aa61'); circ(x+6.5,y-10,2.6,'#66c27a');
+    rr(x+3.5,y+3,9,10,2.5,'#e07a5f'); rr(x+2.5,y+2,11,3.4,1.6,'#f2a48e'); break;
+  case 'lamp':
+    shadow(x+8,y+h-1,5,2);
+    circ(x+8,y-9,12,'rgba(255,224,138,.22)');
+    rr(x+7.2,y-6,1.6,19,.8,'#7a5a4e'); rr(x+4,y+11.5,8,2.6,1.3,'#7a5a4e');
+    ctx.fillStyle='#ffe08a'; ctx.beginPath(); ctx.moveTo(x+4.5,y-16); ctx.lineTo(x+11.5,y-16); ctx.lineTo(x+14,y-5); ctx.lineTo(x+2,y-5); ctx.closePath(); ctx.fill();
+    rr(x+2,y-6.5,12,2,1,'#f4c95a'); break;
+  case 'toybox':
+    shadow(x+8,y+h-1,6.5,2.2);
+    circ(x+6,y+1,3.4,'#ff6f91'); circ(x+11,y+2,2.6,'#8fc7e8');
+    rr(x+1.5,y+3,13,11,2.5,'#f4c95a'); rr(x+1.5,y+3,13,3.4,1.6,'#ffe08a'); circ(x+8,y+10,1.6,'#fff8ef'); break;
+  case 'bowl':
+    shadow(x+8,y+h-2,6,2);
+    ell(x+8,y+10,6.2,3.6,'#e8565b'); ell(x+8,y+8.6,5.2,2.4,'#fff8ef'); ell(x+8,y+8.6,4,1.7,'#c98b5b'); break;
+  }
+}
+function drawZzz(x,y,t){
+  const z=(zx,zy,s,a)=>{ctx.globalAlpha=a; line(zx,zy,zx+s,zy,.8,'#6f9be0'); line(zx+s,zy,zx,zy+s,.8,'#6f9be0'); line(zx,zy+s,zx+s,zy+s,.8,'#6f9be0'); ctx.globalAlpha=1};
+  const k=(t*.6)%1; z(x+7+k*3,y-17-k*6,2.6,1-k); z(x+11+k*3,y-23-k*6,3.6,.7*(1-k));
+}
+function drawHome(t){
+  const W=RW*T, total=WALL+RH*T;
+  let top=Math.max(24,(VH-total)*.4);
+  if(decor){   // 아래 가구 고르기 칸에 방이 가리지 않게 위로 붙인다
+    const trayH=$('tray').offsetHeight*VW/Math.max(1,wrap.clientWidth);
+    top=Math.max(4,Math.min(24,VH-trayH-total-6));
+  }
+  camX=(W-VW)/2; camY=-WALL-top;
+  ctx.setTransform(SC,0,0,SC,-camX*SC,-camY*SC);
+  drawRoom();
+  H.placed.forEach(f=>{if(FURN[f.id].flat)drawFurn(f.id,f.x*T,f.y*T)});
+  H.placed.forEach(f=>{if(f.id==='dogbed')drawFurn(f.id,f.x*T,f.y*T)});
+  const list=[];
+  H.placed.forEach(f=>{const d=FURN[f.id]; if(!d.flat&&f.id!=='dogbed')list.push({y:(f.y+d.h)*T-1,f:()=>drawFurn(f.id,f.x*T,f.y*T)})});
+  list.push({y:dog.y,f:()=>{drawDog(dog,t,S.ribbon); if(dog.rest)drawZzz(dog.x,dog.y,t)}});
+  list.push({y:player.y,f:()=>drawPerson(player,t)});
+  list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
+  hearts.forEach(drawHeart);
+  if(decor){
+    for(let y=0;y<=RH;y++)for(let x=0;x<=RW;x++)circ(x*T,y*T,.6,'rgba(74,48,39,.28)');
+    if(decor.held){
+      const d=FURN[decor.held], gx=decor.gx*T, gy=decor.gy*T;
+      rr(gx,gy,d.w*T,d.h*T,3,decor.ok?'rgba(92,198,168,.5)':'rgba(232,86,91,.5)');
+      ctx.globalAlpha=.85; drawFurn(decor.held,gx,gy); ctx.globalAlpha=1;
+    }
+  }
+}
+function draw(t){if(scene==='home')drawHome(t); else drawVillage(t)}
+
+/* ================= 실행 ================= */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now;
+  update(dt,now/1000); netTick(dt); draw(now/1000);
+  requestAnimationFrame(frame);
+}
+hud(); netConnect(); if(needAdopt)openAdopt(true); requestAnimationFrame(frame);
+window.__beanpawVillage={gallery:dogGallery,S,player,dog,npcs,items,keys,H,enterHome,exitHome,others,net,get scene(){return scene},get decor(){return decor}};  // 확인용
+}
+</script>
+</body>
+</html>
