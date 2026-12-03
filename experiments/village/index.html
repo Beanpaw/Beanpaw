@@ -20,6 +20,20 @@ canvas{display:block;width:100%;height:100%}
 #base,#knob{position:absolute;border-radius:50%;pointer-events:none;display:none}
 #base{width:96px;height:96px;margin:-48px 0 0 -48px;background:rgba(255,248,239,.35);border:2px solid rgba(74,48,39,.5)}
 #knob{width:44px;height:44px;margin:-22px 0 0 -22px;background:#fff8ef;border:2px solid #4a3027}
+#deco{position:absolute;left:16px;bottom:28px;min-height:56px;padding:12px 18px;border:3px solid #4a3027;border-radius:18px;background:#5cc6a8;color:#fff;font:inherit;font-weight:700;font-size:17px;box-shadow:0 5px 0 #4a3027;display:none}
+#deco:active{transform:translateY(3px);box-shadow:0 2px 0 #4a3027}
+#tray{position:absolute;left:0;right:0;bottom:0;background:#fff8ef;border-top:3px solid #4a3027;border-radius:18px 18px 0 0;padding:8px 10px 10px;display:none}
+#trayInfo{font-size:13px;color:#7a5a4e;margin:0 4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trayRow{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;touch-action:pan-x}
+.card{flex:0 0 auto;width:80px;padding:4px 4px 5px;border:2px solid #e3d2c0;border-radius:12px;background:#fff;font:inherit;color:#4a3027;display:flex;flex-direction:column;align-items:center}
+.card.on{border-color:#ff8a5c;background:#fff1e8}
+.card img{width:52px;height:40px}
+.card b{font-size:12px;white-space:nowrap}
+.card span{font-size:12px;color:#7a5a4e;white-space:nowrap}
+.trayBtns{display:flex;gap:6px;margin-top:4px}
+.trayBtns button{flex:1;min-height:40px;border:2px solid #4a3027;border-radius:12px;background:#fff;font:inherit;font-weight:700;font-size:14px;color:#4a3027;white-space:nowrap}
+.trayBtns button.pri{background:#ff8a5c;color:#fff}
+.trayBtns button:disabled{opacity:.4}
 #modal{position:absolute;inset:0;background:rgba(29,22,19,.55);display:none;align-items:flex-end}
 #modal.on{display:flex}
 .sheet{width:100%;background:#fff8ef;border-top:3px solid #4a3027;border-radius:22px 22px 0 0;padding:20px 18px 26px}
@@ -37,12 +51,19 @@ canvas{display:block;width:100%;height:100%}
   <div class="hud">
     <div class="pill">🦴 간식 <span id="hTreat">0</span></div>
     <div class="pill">🐾 친구 <span id="hFriend">0</span></div>
+    <div class="pill" id="cozyPill" style="display:none">🏠 아늑함 <span id="hCozy">0</span></div>
     <div class="grow"></div>
   </div>
   <div id="toast"></div>
   <div id="hint">화면을 누른 채 끌면 걸어요 (PC는 방향키)</div>
   <div id="base"></div><div id="knob"></div>
   <button id="act"></button>
+  <button id="deco">🛋️ 꾸미기</button>
+  <div id="tray">
+    <div id="trayInfo"></div>
+    <div id="trayRow"></div>
+    <div class="trayBtns"><button id="bWall">벽지</button><button id="bFloor">바닥</button><button id="stash">보관하기</button><button id="bDone" class="pri">완료</button></div>
+  </div>
   <div id="modal"><div class="sheet"><h2 id="mTitle"></h2><p id="mText"></p><div class="row" id="mRow"></div></div></div>
 </div>
 <script>
@@ -51,7 +72,8 @@ canvas{display:block;width:100%;height:100%}
 const T=16, MW=48, MH=40, VW=192;
 const GRASS=0, PATH=1, WATER=2, TREE=3, FLOWER=4, BUILD=5;
 const $=id=>document.getElementById(id);
-const wrap=$('wrap'), cv=$('cv'), ctx=cv.getContext('2d');
+const wrap=$('wrap'), cv=$('cv');
+let ctx=cv.getContext('2d');  // 가구 미리보기 그림을 만들 때 잠깐 다른 캔버스로 바꾼다
 let VH=300, SC=1;  // VH: 화면에 보이는 세로 범위(게임 단위), SC: 게임 단위 → 실제 화소 배율
 function resize(){
   const dpr=Math.min(3,window.devicePixelRatio||1);
@@ -103,7 +125,7 @@ const bench={tx:33, ty:25};
   set(bench.tx,bench.ty,GRASS); set(bench.tx,bench.ty+1,PATH);
 })();
 
-const walkable=(px,py)=>!solid(at(Math.floor(px/T),Math.floor(py/T)));
+const walkable=(px,py)=>scene==='home'?homeWalk(px,py):!solid(at(Math.floor(px/T),Math.floor(py/T)));
 /* 발밑의 작은 상자가 막힌 칸에 걸리는지 본다 */
 const canStand=(x,y)=>walkable(x-3,y-1)&&walkable(x+3,y-1)&&walkable(x-3,y-5)&&walkable(x+3,y-5);
 function moveBy(e,dx,dy){
@@ -146,6 +168,169 @@ const hearts=[];
 while(items.length<10)items.push({...freeSpot(),kind:'bone'});
 while(hidden.length<6)hidden.push(freeSpot());
 
+/* ================= 우리 집: 방과 가구 ================= */
+const RW=9, RH=7, WALL=34, MAT={tx:4,ty:RH-1};   // 방 크기(칸), 뒷벽 높이, 현관 매트 자리
+const WALLS=[{n:'크림',c:'#fbeed6',p:'#f3dfbd'},{n:'민트',c:'#d6efe4',p:'#bfe3d3'},{n:'하늘',c:'#d9e9f8',p:'#c2dcf2'},{n:'복숭아',c:'#fbdcd2',p:'#f5c8bb'}];
+const FLOORS=[{n:'원목',c:'#e2b989',p:'#d3a672'},{n:'밝은 나무',c:'#f0d9b0',p:'#e3c898'},{n:'타일',c:'#e9e4dc',p:'#d9d2c6'},{n:'카펫',c:'#c9d8b0',p:'#bccd9f'}];
+/* w,h: 차지하는 칸 / solid: 지나갈 수 없음 / flat: 바닥에 깔려서 다른 가구 밑에 놓임 */
+const FURN={
+  bed:   {n:'폭신한 침대',  w:2,h:2,price:12,cozy:5,solid:true},
+  sofa:  {n:'소파',         w:2,h:1,price:8, cozy:4,solid:true},
+  table: {n:'원목 테이블',  w:2,h:1,price:5, cozy:2,solid:true},
+  chair: {n:'의자',         w:1,h:1,price:3, cozy:1,solid:true},
+  shelf: {n:'책장',         w:2,h:1,price:8, cozy:3,solid:true},
+  plant: {n:'화분',         w:1,h:1,price:4, cozy:2,solid:true},
+  lamp:  {n:'스탠드',       w:1,h:1,price:5, cozy:2,solid:true},
+  toybox:{n:'장난감 상자',  w:1,h:1,price:5, cozy:2,solid:true},
+  bowl:  {n:'밥그릇',       w:1,h:1,price:3, cozy:1,solid:true},
+  dogbed:{n:'강아지 방석',  w:2,h:1,price:6, cozy:3,solid:false},
+  rug:   {n:'러그',         w:3,h:2,price:6, cozy:3,solid:false,flat:true},
+};
+const H={wall:0, floor:0, inv:{}, placed:[
+  {id:'bed',x:7,y:0},{id:'plant',x:0,y:0},{id:'bowl',x:0,y:3},{id:'dogbed',x:1,y:4},{id:'rug',x:3,y:2}]};
+let scene='village', decor=null, idleT=0;
+const homeSolid=new Uint8Array(RW*RH);
+const cells=(f,fn)=>{const d=FURN[f.id]; for(let j=0;j<d.h;j++)for(let i=0;i<d.w;i++)fn(f.x+i,f.y+j)};
+function rebuildHome(){homeSolid.fill(0); H.placed.forEach(f=>{if(FURN[f.id].solid)cells(f,(x,y)=>{homeSolid[y*RW+x]=1})})}
+const cozy=()=>H.placed.reduce((s,f)=>s+FURN[f.id].cozy,0);
+function homeWalk(px,py){const tx=Math.floor(px/T), ty=Math.floor(py/T); return px>=0&&py>=0&&tx<RW&&ty<RH&&!homeSolid[ty*RW+tx]}
+
+/* 저장: 간식, 친구, 리본, 집 꾸밈을 이 브라우저에 남긴다 */
+const SAVE_KEY='beanpaw-village-v1';
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({treats:S.treats,friends:[...S.friends],ribbon:S.ribbon,donated:S.donated,home:H}))}catch(e){}}
+(function load(){try{
+  const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(!d)return;
+  S.treats=d.treats|0; S.friends=new Set(d.friends||[]); S.ribbon=d.ribbon||null; S.donated=d.donated|0;
+  if(d.home&&Array.isArray(d.home.placed)){
+    H.wall=(d.home.wall|0)%WALLS.length; H.floor=(d.home.floor|0)%FLOORS.length; H.inv=d.home.inv||{};
+    H.placed=d.home.placed.filter(f=>FURN[f.id]);
+  }
+  for(let i=0;i<S.donated;i++)addNpc();
+}catch(e){}})();
+rebuildHome();
+
+/* 서 있는 자리가 가구에 막혔으면 가장 가까운 빈칸으로 옮긴다 */
+function settle(){
+  if(!canStand(player.x,player.y)){
+    let best=null, bd=1e9;
+    for(let y=0;y<RH;y++)for(let x=0;x<RW;x++)if(!homeSolid[y*RW+x]){
+      const cx=x*T+8, cy=y*T+11, d=Math.hypot(cx-player.x,cy-player.y); if(d<bd){bd=d;best={x:cx,y:cy}}}
+    if(best){player.x=best.x;player.y=best.y}
+  }
+  if(!canStand(dog.x,dog.y)){dog.x=player.x;dog.y=player.y}
+}
+function homeUi(){
+  const home=scene==='home';
+  $('deco').style.display=home&&!decor?'block':'none';
+  $('cozyPill').style.display=home?'block':'none';
+  $('tray').style.display=decor?'block':'none';
+  if(home)$('hCozy').textContent=cozy();
+}
+function enterHome(){
+  scene='home'; camInit=false; idleT=0;
+  player.x=MAT.tx*T+8; player.y=RH*T-8; player.face='up';
+  dog.x=player.x-12; dog.y=player.y; dog.sniff=null; dog.alert=0; dog.rest=false;
+  settle(); $('hint').style.opacity=0; homeUi();
+}
+function exitHome(){
+  if(decor)endDecor();
+  scene='village'; camInit=false; const b=buildings[0];
+  player.x=b.dx*T+8; player.y=b.ty*T+10; player.face='down';
+  dog.x=player.x-12; dog.y=player.y+2; dog.rest=false; homeUi();
+}
+function updateHome(dt){
+  idleT=player.moving?0:idleT+dt;
+  // 가만히 있으면 강아지가 방석으로 가서 쉰다
+  const bed=H.placed.find(f=>f.id==='dogbed');
+  const goal=(idleT>2.5&&bed)?{x:bed.x*T+16,y:bed.y*T+11}:player;
+  const gd=dist(goal,dog), near=goal===player?18:2;
+  dog.moving=false; dog.rest=goal!==player&&gd<=near;
+  if(gd>near){
+    const sp=Math.min(80,gd*4+12)*dt, dx=(goal.x-dog.x)/gd*sp, dy=(goal.y-dog.y)/gd*sp;
+    dog.moving=moveBy(dog,dx,dy); if(Math.abs(dx)>.05)dog.dir=dx>0?1:-1;
+    if(!dog.moving&&goal!==player)idleT=-4;   // 길이 막혀 있으면 잠시 포기
+  }
+}
+function homeAction(){
+  const bowl=H.placed.find(f=>f.id==='bowl');
+  if(bowl&&Math.hypot(player.x-(bowl.x*T+8),player.y-(bowl.y*T+10))<20)return {label:'밥 주기 (간식 3개)',run(){
+    if(S.treats<3){toast('간식이 부족해요. 마을에서 모아 오세요');return}
+    S.treats-=3; hud(); hearts.push({x:dog.x,y:dog.y-14,t:0}); toast('맛있게 먹었어요!')}};
+  if(Math.hypot(player.x-(MAT.tx*T+8),player.y-(RH*T-5))<10)return {label:'밖으로 나가기',run:exitHome};
+  return null;
+}
+
+/* ---------- 꾸미기 모드 ---------- */
+function startDecor(){decor={held:null,gx:3,gy:3,drag:false,ok:true}; player.moving=dog.moving=false; buildTray(); homeUi()}
+function stash(){H.inv[decor.held]=(H.inv[decor.held]||0)+1; decor.held=null; buildTray()}
+function endDecor(){if(decor&&decor.held)stash(); decor=null; rebuildHome(); settle(); save(); homeUi()}
+function validAt(id,gx,gy){
+  const d=FURN[id]; if(gx<0||gy<0||gx+d.w>RW||gy+d.h>RH)return false;
+  const hit=(x,y)=>x>=gx&&x<gx+d.w&&y>=gy&&y<gy+d.h;
+  if(!d.flat&&hit(MAT.tx,MAT.ty))return false;                 // 현관 앞은 비워 둔다
+  return !H.placed.some(f=>{
+    if(!!FURN[f.id].flat!==!!d.flat)return false;              // 러그는 가구 밑에 깔 수 있다
+    let o=false; cells(f,(x,y)=>{if(hit(x,y))o=true}); return o});
+}
+function evTile(e,id){
+  const r=cv.getBoundingClientRect(), k=VW/r.width, wx=camX+(e.clientX-r.left)*k, wy=camY+(e.clientY-r.top)*k, d=FURN[id]||{w:1,h:1};
+  return {wx,wy,gx:Math.max(0,Math.min(RW-d.w,Math.round(wx/T-d.w/2))),gy:Math.max(0,Math.min(RH-d.h,Math.round(wy/T-d.h/2)))};
+}
+function decorDown(e){
+  if(!decor.held){   // 놓여 있는 가구를 집어 든다
+    const p=evTile(e), tx=Math.floor(p.wx/T), ty=Math.floor(p.wy/T);
+    const on=f=>{let o=false; cells(f,(x,y)=>{if(x===tx&&y===ty)o=true}); return o};
+    const f=H.placed.filter(on).sort((a,b)=>(FURN[a.id].flat?1:0)-(FURN[b.id].flat?1:0))[0];
+    if(!f)return;
+    H.placed.splice(H.placed.indexOf(f),1); decor.held=f.id; buildTray(); homeUi();
+  }
+  decor.drag=true; cv.setPointerCapture(e.pointerId); decorMove(e);
+}
+function decorMove(e){
+  if(!decor.drag||!decor.held)return;
+  const p=evTile(e,decor.held); decor.gx=p.gx; decor.gy=p.gy; decor.ok=validAt(decor.held,p.gx,p.gy);
+}
+function decorUp(){
+  if(!decor.drag)return; decor.drag=false; if(!decor.held)return;
+  if(validAt(decor.held,decor.gx,decor.gy)){
+    H.placed.push({id:decor.held,x:decor.gx,y:decor.gy}); decor.held=null; rebuildHome(); save(); buildTray(); homeUi();
+  }else toast('여기에는 놓을 수 없어요');
+}
+const thumbs={};
+function thumb(id){   // 가구 고르기 칸에 넣을 작은 그림
+  if(thumbs[id])return thumbs[id];
+  const d=FURN[id], c=document.createElement('canvas'), main=ctx; c.width=104; c.height=80;
+  const s=Math.min(104/(d.w*T+8),80/(d.h*T+28));
+  ctx=c.getContext('2d'); ctx.setTransform(s,0,0,s,(104-d.w*T*s)/2,(80-(d.h*T+28)*s)/2+23*s);
+  drawFurn(id,0,0,0); ctx=main;
+  return thumbs[id]=c.toDataURL();
+}
+function buildTray(){
+  const row=$('trayRow'), keep=row.scrollLeft; row.textContent='';
+  Object.entries(FURN).forEach(([id,d])=>{
+    const have=H.inv[id]||0, el=document.createElement('button'), im=document.createElement('img'), nm=document.createElement('b'), sub=document.createElement('span');
+    el.className='card'+(decor&&decor.held===id?' on':''); im.src=thumb(id); im.alt='';
+    nm.textContent=d.n; sub.textContent=have?`보관 ${have}개`:`🦴 ${d.price}`;
+    el.append(im,nm,sub); el.onclick=()=>pickFromTray(id); row.appendChild(el);
+  });
+  row.scrollLeft=keep;
+  $('trayInfo').textContent=decor&&decor.held?`${FURN[decor.held].n}: 방 안으로 끌어다 놓으세요`:`간식 ${S.treats}개 · 방의 가구를 눌러 옮기거나 아래에서 새 가구를 고르세요`;
+  $('stash').disabled=!(decor&&decor.held);
+}
+function pickFromTray(id){
+  if(decor.held)stash();
+  if(H.inv[id]>0)H.inv[id]--;
+  else if(S.treats>=FURN[id].price){S.treats-=FURN[id].price; hud(); toast(FURN[id].n+' 구매 완료')}
+  else{toast('간식이 부족해요. 마을에서 모아 오세요'); buildTray(); return}
+  const d=FURN[id]; decor.held=id; decor.gx=Math.floor((RW-d.w)/2); decor.gy=Math.floor((RH-d.h)/2); decor.ok=validAt(id,decor.gx,decor.gy);
+  buildTray(); homeUi();
+}
+$('deco').onclick=startDecor;
+$('bDone').onclick=endDecor;
+$('stash').onclick=()=>{if(decor&&decor.held){stash(); save(); homeUi()}};
+$('bWall').onclick=()=>{H.wall=(H.wall+1)%WALLS.length; save(); toast('벽지: '+WALLS[H.wall].n)};
+$('bFloor').onclick=()=>{H.floor=(H.floor+1)%FLOORS.length; save(); toast('바닥: '+FLOORS[H.floor].n)};
+
 /* ================= 조작: 한 손 조이스틱 ================= */
 const joy={on:false,id:null,ox:0,oy:0,x:0,y:0};
 const keys={};
@@ -156,6 +341,7 @@ function joyDraw(px,py){
   knob.style.left=(px-r.left)+'px'; knob.style.top=(py-r.top)+'px';
 }
 cv.addEventListener('pointerdown',e=>{
+  if(decor){decorDown(e);return}
   if(joy.on)return;
   joy.on=true; joy.id=e.pointerId; joy.ox=e.clientX; joy.oy=e.clientY; joy.x=joy.y=0;
   cv.setPointerCapture(e.pointerId);
@@ -163,6 +349,7 @@ cv.addEventListener('pointerdown',e=>{
   $('hint').style.opacity=0;
 });
 cv.addEventListener('pointermove',e=>{
+  if(decor){decorMove(e);return}
   if(!joy.on||e.pointerId!==joy.id)return;
   let dx=e.clientX-joy.ox, dy=e.clientY-joy.oy; const R=44, d=Math.hypot(dx,dy);
   if(d>R){dx*=R/d;dy*=R/d}
@@ -170,6 +357,7 @@ cv.addEventListener('pointermove',e=>{
   joyDraw(joy.ox+dx,joy.oy+dy);
 });
 const joyEnd=e=>{
+  if(decor){decorUp();return}
   if(!joy.on||e.pointerId!==joy.id)return;
   joy.on=false; joy.x=joy.y=0; base.style.display=knob.style.display='none';
 };
@@ -188,7 +376,7 @@ function inputVec(){
 /* ================= 화면 위 안내 ================= */
 let toastTimer=0;
 function toast(msg){const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('on'),1800)}
-function hud(){$('hTreat').textContent=S.treats; $('hFriend').textContent=S.friends.size}
+function hud(){$('hTreat').textContent=S.treats; $('hFriend').textContent=S.friends.size; save()}
 let modalOpen=false;
 function closeModal(){modalOpen=false; $('modal').classList.remove('on')}
 function openModal(title,text,buttons){
@@ -202,8 +390,7 @@ function openModal(title,text,buttons){
 }
 const RIBBONS=[['빨간 리본','#e8565b'],['하늘 리본','#58b4ff'],['노란 리본','#ffd166']];
 function enter(b){
-  if(b.id==='home')openModal('우리 집','집 꾸미기(미니홈피)가 들어갈 자리예요.',[
-    {label:`간식 3개 주기 (보유 ${S.treats}개)`,pri:true,off:S.treats<3,run(){S.treats-=3;hud();hearts.push({x:dog.x,y:dog.y-14,t:0});closeModal();toast('맛있게 먹었어요!')}}]);
+  if(b.id==='home')enterHome();
   if(b.id==='shop')openModal('간식 가게',`모은 간식으로 꾸밈 아이템을 바꿔요. (보유 ${S.treats}개)`,
     RIBBONS.map(([n,c])=>({label:`${n} · 간식 10개`,pri:S.ribbon!==c,off:S.treats<10||S.ribbon===c,
       run(){S.treats-=10;S.ribbon=c;hud();closeModal();toast(n+'을 달았어요!')}})));
@@ -222,7 +409,10 @@ function greet(n){
 let action=null;
 const act=$('act');
 act.onclick=()=>{if(action)action.run()};
+function stepHearts(dt){for(let i=hearts.length-1;i>=0;i--){hearts[i].t+=dt; if(hearts[i].t>1.1)hearts.splice(i,1)}}
+function showAction(){action=findAction(); act.style.display=action?'block':'none'; if(action&&act.textContent!==action.label)act.textContent=action.label}
 function findAction(){
+  if(scene==='home')return homeAction();
   for(const b of buildings){
     if(Math.abs(player.x-(b.dx*T+8))<12&&player.y>b.ty*T&&player.y<(b.ty+1)*T+6)return {label:b.name+' 들어가기',run:()=>enter(b)};
   }
@@ -236,6 +426,7 @@ function findAction(){
 /* ================= 매 프레임 움직임 ================= */
 function update(dt,t){
   if(modalOpen)return;
+  if(decor){stepHearts(dt); action=null; act.style.display='none'; return}   // 꾸미는 동안에는 걷지 않는다
   const v=inputVec();
   player.moving=Math.hypot(v.x,v.y)>.1;
   if(player.moving){
@@ -243,6 +434,7 @@ function update(dt,t){
     if(Math.abs(v.x)>.2)player.dir=v.x>0?1:-1;
     player.face=Math.abs(v.y)>Math.abs(v.x)?(v.y<0?'up':'down'):'side';
   }
+  if(scene==='home'){updateHome(dt); stepHearts(dt); showAction(); return}
   // 강아지: 숨은 자리 냄새를 맡으면 달려가고, 아니면 보호자를 따라온다
   if(!dog.sniff){
     const h=hidden.find(h=>dist(h,dog)<40);
@@ -282,10 +474,7 @@ function update(dt,t){
       hud();
     }
   }
-  for(let i=hearts.length-1;i>=0;i--){hearts[i].t+=dt; if(hearts[i].t>1.1)hearts.splice(i,1)}
-  action=findAction();
-  act.style.display=action?'block':'none';
-  if(action&&act.textContent!==action.label)act.textContent=action.label;
+  stepHearts(dt); showAction();
 }
 
 /* ================= 그리기 (부드러운 2D) ================= */
@@ -447,7 +636,7 @@ function drawItem(it,t){
   }
 }
 function drawHeart(h){ctx.globalAlpha=Math.max(0,1-h.t/1.1); heart(h.x,h.y-h.t*16,3.2,'#ff6f91'); ctx.globalAlpha=1}
-function draw(t){
+function drawVillage(t){
   const gx=Math.max(0,Math.min(MW*T-VW,player.x-VW/2)), gy=Math.max(0,Math.min(MH*T-VH,player.y-VH*.55));
   if(!camInit){camX=gx;camY=gy;camInit=true}else{camX+=(gx-camX)*.14;camY+=(gy-camY)*.14}
   ctx.setTransform(SC,0,0,SC,-camX*SC,-camY*SC);
@@ -469,6 +658,120 @@ function draw(t){
   ctx.fillStyle=sun; ctx.fillRect(0,0,cv.width,cv.height);
 }
 
+/* ================= 그리기: 우리 집 ================= */
+function drawRoom(){
+  const W=RW*T, D=RH*T, wl=WALLS[H.wall%WALLS.length], fl=FLOORS[H.floor%FLOORS.length];
+  ctx.fillStyle='#3a2a22'; ctx.fillRect(camX-2,camY-2,VW+4,VH+4);
+  rr(-5,-WALL-5,W+10,D+WALL+10,8,'#6b4a3a');                        // 바깥 틀
+  rr(MAT.tx*T-2,D,T+4,5,0,'#c79668');                              // 현관 문턱
+  // 뒷벽
+  rr(0,-WALL,W,WALL+4,4,wl.c);
+  for(let x=8;x<W;x+=16)rr(x-1.5,-WALL+3,3,WALL-10,1.5,wl.p);
+  rr(0,-6,W,6,0,'#fff8ef'); rr(0,-1.5,W,1.5,0,'rgba(0,0,0,.12)');   // 걸레받이
+  const wx=22;                                                     // 창문
+  rr(wx-2,-WALL+6,30,20,3,'#fff8ef'); rr(wx,-WALL+8,26,16,2,'#aee1f7');
+  ell(wx+8,-WALL+13,5,2.2,'rgba(255,255,255,.85)'); ell(wx+17,-WALL+18,6,2.2,'rgba(255,255,255,.6)');
+  rr(wx+12.4,-WALL+8,1.2,16,0,'#fff8ef'); rr(wx-4,-WALL+25,34,2.5,1.2,'#fff8ef');
+  const px=W-50;                                                   // 액자
+  rr(px,-WALL+7,18,15,2,'#b5825c'); rr(px+2,-WALL+9,14,11,1,'#fff8ef'); heart(px+9,-WALL+14.5,3,'#ff9db0');
+  // 바닥
+  ctx.save(); ctx.beginPath(); ctx.rect(0,0,W,D); ctx.clip();
+  ctx.fillStyle=fl.c; ctx.fillRect(0,0,W,D);
+  if(fl.n==='타일'){for(let y=0;y<RH;y++)for(let x=0;x<RW;x++)if((x+y)%2)rr(x*T,y*T,T,T,0,fl.p)}
+  else if(fl.n==='카펫'){for(let y=0;y<D;y+=4)for(let x=(y%8)/2;x<W;x+=8)circ(x+2,y+2,.55,fl.p)}
+  else{for(let y=0;y<D;y+=8){rr(0,y+7.2,W,.8,0,fl.p); for(let x=(y/8%2)*14+10;x<W;x+=28)rr(x,y,.8,7.2,0,fl.p)}}
+  const sh=ctx.createLinearGradient(0,0,0,14); sh.addColorStop(0,'rgba(0,0,0,.14)'); sh.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=sh; ctx.fillRect(0,0,W,14);
+  ctx.restore();
+  rr(MAT.tx*T-3,D-9,T+6,8,3,'#e07a5f'); rr(MAT.tx*T-1,D-7,T+2,4,2,'#f2a48e');   // 현관 매트
+}
+function drawFurn(id,x,y){   // x,y = 가구가 차지하는 칸의 왼쪽 위
+  const d=FURN[id], w=d.w*T, h=d.h*T;
+  switch(id){
+  case 'rug':
+    rr(x+1,y+2,w-2,h-4,6,'#f2a48e'); rr(x+4,y+5,w-8,h-10,4,'#fbd3c5'); rr(x+8,y+9,w-16,h-18,3,'#f2a48e'); break;
+  case 'dogbed':
+    ell(x+w/2,y+h/2+2,w/2-1,h/2-1,'#6f9be0'); ell(x+w/2,y+h/2+1,w/2-4.5,h/2-3.8,'#dbe7fb'); break;
+  case 'bed':
+    shadow(x+w/2,y+h-1,w/2,3);
+    rr(x+1,y-6,w-2,h+4,4,'#b5825c'); rr(x+2.5,y-1,w-5,h-2,3.5,'#fff8ef');
+    rr(x+5,y+1,w-10,8,3.5,'#ffffff'); rr(x+5,y+6.5,w-10,2.5,1.2,'rgba(0,0,0,.06)');
+    rr(x+2.5,y+12,w-5,h-15,3.5,'#8fc7e8'); rr(x+2.5,y+12,w-5,4,2,'#b9def3'); break;
+  case 'sofa':
+    shadow(x+w/2,y+h-1,w/2,2.6);
+    rr(x+1,y-9,w-2,14,4,'#e58f74'); rr(x,y-2,w,h-1,4,'#f2a48e');
+    rr(x,y-5,5,h+2,2.5,'#e58f74'); rr(x+w-5,y-5,5,h+2,2.5,'#e58f74');
+    rr(x+6,y+1,w/2-7,7,2.5,'#f8bfae'); rr(x+w/2+1,y+1,w/2-7,7,2.5,'#f8bfae'); break;
+  case 'table':
+    shadow(x+w/2,y+h-1,w/2-1,2.6);
+    rr(x+3,y+3,2.6,h-4,1.2,'#9a6a48'); rr(x+w-5.6,y+3,2.6,h-4,1.2,'#9a6a48');
+    rr(x+1,y-3,w-2,10,3,'#c79668'); rr(x+1,y-3,w-2,6.5,3,'#dcae80');
+    circ(x+w/2,y,2.6,'#fff8ef'); circ(x+w/2,y,1.5,'#ff9db0'); break;
+  case 'chair':
+    shadow(x+8,y+h-1,6,2.2);
+    rr(x+3,y-8,10,11,3,'#c79668'); rr(x+5,y-6,6,6,2,'#dcae80');
+    rr(x+3.5,y+8,2,6,1,'#9a6a48'); rr(x+10.5,y+8,2,6,1,'#9a6a48'); rr(x+2.5,y+3,11,6,2.5,'#f2a48e'); break;
+  case 'shelf':
+    shadow(x+w/2,y+h-1,w/2,2.6);
+    rr(x+1,y-20,w-2,h+19,3,'#9a6a48'); rr(x+3,y-18,w-6,h+15,2,'#7d5238');
+    for(let r=0;r<3;r++){
+      const sy=y-17+r*10.5;
+      for(let i=0;i<8;i++){const bh=6+((i*3+r*5)%3); rr(x+4+i*3.1,sy+8.5-bh,2.5,bh,.6,['#ff9db0','#8fc7e8','#ffe08a','#9bdc82','#c9a7e8'][(i+r*2)%5])}
+      rr(x+3,sy+8.5,w-6,1.6,0,'#b5825c');
+    }
+    break;
+  case 'plant':
+    shadow(x+8,y+h-1,5.5,2);
+    circ(x+4.5,y-3,4.6,'#3d9a57'); circ(x+11.5,y-3,4.6,'#3d9a57'); circ(x+8,y-8,5.6,'#48aa61'); circ(x+6.5,y-10,2.6,'#66c27a');
+    rr(x+3.5,y+3,9,10,2.5,'#e07a5f'); rr(x+2.5,y+2,11,3.4,1.6,'#f2a48e'); break;
+  case 'lamp':
+    shadow(x+8,y+h-1,5,2);
+    circ(x+8,y-9,12,'rgba(255,224,138,.22)');
+    rr(x+7.2,y-6,1.6,19,.8,'#7a5a4e'); rr(x+4,y+11.5,8,2.6,1.3,'#7a5a4e');
+    ctx.fillStyle='#ffe08a'; ctx.beginPath(); ctx.moveTo(x+4.5,y-16); ctx.lineTo(x+11.5,y-16); ctx.lineTo(x+14,y-5); ctx.lineTo(x+2,y-5); ctx.closePath(); ctx.fill();
+    rr(x+2,y-6.5,12,2,1,'#f4c95a'); break;
+  case 'toybox':
+    shadow(x+8,y+h-1,6.5,2.2);
+    circ(x+6,y+1,3.4,'#ff6f91'); circ(x+11,y+2,2.6,'#8fc7e8');
+    rr(x+1.5,y+3,13,11,2.5,'#f4c95a'); rr(x+1.5,y+3,13,3.4,1.6,'#ffe08a'); circ(x+8,y+10,1.6,'#fff8ef'); break;
+  case 'bowl':
+    shadow(x+8,y+h-2,6,2);
+    ell(x+8,y+10,6.2,3.6,'#e8565b'); ell(x+8,y+8.6,5.2,2.4,'#fff8ef'); ell(x+8,y+8.6,4,1.7,'#c98b5b'); break;
+  }
+}
+function drawZzz(x,y,t){
+  const z=(zx,zy,s,a)=>{ctx.globalAlpha=a; line(zx,zy,zx+s,zy,.8,'#6f9be0'); line(zx+s,zy,zx,zy+s,.8,'#6f9be0'); line(zx,zy+s,zx+s,zy+s,.8,'#6f9be0'); ctx.globalAlpha=1};
+  const k=(t*.6)%1; z(x+7+k*3,y-17-k*6,2.6,1-k); z(x+11+k*3,y-23-k*6,3.6,.7*(1-k));
+}
+function drawHome(t){
+  const W=RW*T, total=WALL+RH*T;
+  let top=Math.max(24,(VH-total)*.4);
+  if(decor){   // 아래 가구 고르기 칸에 방이 가리지 않게 위로 붙인다
+    const trayH=$('tray').offsetHeight*VW/Math.max(1,wrap.clientWidth);
+    top=Math.max(4,Math.min(24,VH-trayH-total-6));
+  }
+  camX=(W-VW)/2; camY=-WALL-top;
+  ctx.setTransform(SC,0,0,SC,-camX*SC,-camY*SC);
+  drawRoom();
+  H.placed.forEach(f=>{if(FURN[f.id].flat)drawFurn(f.id,f.x*T,f.y*T)});
+  H.placed.forEach(f=>{if(f.id==='dogbed')drawFurn(f.id,f.x*T,f.y*T)});
+  const list=[];
+  H.placed.forEach(f=>{const d=FURN[f.id]; if(!d.flat&&f.id!=='dogbed')list.push({y:(f.y+d.h)*T-1,f:()=>drawFurn(f.id,f.x*T,f.y*T)})});
+  list.push({y:dog.y,f:()=>{drawDog(dog,t,S.ribbon); if(dog.rest)drawZzz(dog.x,dog.y,t)}});
+  list.push({y:player.y,f:()=>drawPerson(player,t)});
+  list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
+  hearts.forEach(drawHeart);
+  if(decor){
+    for(let y=0;y<=RH;y++)for(let x=0;x<=RW;x++)circ(x*T,y*T,.6,'rgba(74,48,39,.28)');
+    if(decor.held){
+      const d=FURN[decor.held], gx=decor.gx*T, gy=decor.gy*T;
+      rr(gx,gy,d.w*T,d.h*T,3,decor.ok?'rgba(92,198,168,.5)':'rgba(232,86,91,.5)');
+      ctx.globalAlpha=.85; drawFurn(decor.held,gx,gy); ctx.globalAlpha=1;
+    }
+  }
+}
+function draw(t){if(scene==='home')drawHome(t); else drawVillage(t)}
+
 /* ================= 실행 ================= */
 let last=performance.now();
 function frame(now){
@@ -477,7 +780,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 hud(); requestAnimationFrame(frame);
-window.__beanpawVillage={S,player,dog,npcs,items,keys};  // 확인용
+window.__beanpawVillage={S,player,dog,npcs,items,keys,H,enterHome,exitHome,get scene(){return scene},get decor(){return decor}};  // 확인용
 }
 </script>
 </body>
