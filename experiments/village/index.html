@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Beanpaw 마을 산책 시험판</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#1d1613;overflow:hidden;font:16px/1.4 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:#4a3027}
+#wrap{position:relative;height:100%;max-width:520px;margin:0 auto;background:#7fc66a;overflow:hidden;touch-action:none}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;pointer-events:none}
+.pill{background:#fff8ef;border:2px solid #4a3027;border-radius:999px;padding:4px 12px;font-weight:700;font-size:15px}
+.grow{flex:1}
+#act{position:absolute;right:16px;bottom:28px;min-width:120px;min-height:56px;padding:12px 18px;border:3px solid #4a3027;border-radius:18px;background:#ff8a5c;color:#fff;font:inherit;font-weight:700;font-size:17px;box-shadow:0 5px 0 #4a3027;display:none}
+#act:active{transform:translateY(3px);box-shadow:0 2px 0 #4a3027}
+#toast{position:absolute;left:50%;top:58px;transform:translateX(-50%);background:#4a3027;color:#fff8ef;padding:8px 16px;border-radius:14px;font-size:15px;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+#hint{position:absolute;left:0;right:0;bottom:104px;text-align:center;color:#fff8ef;font-size:14px;text-shadow:0 1px 0 #4a3027;pointer-events:none;transition:opacity .4s}
+#base,#knob{position:absolute;border-radius:50%;pointer-events:none;display:none}
+#base{width:96px;height:96px;margin:-48px 0 0 -48px;background:rgba(255,248,239,.35);border:2px solid rgba(74,48,39,.5)}
+#knob{width:44px;height:44px;margin:-22px 0 0 -22px;background:#fff8ef;border:2px solid #4a3027}
+#modal{position:absolute;inset:0;background:rgba(29,22,19,.55);display:none;align-items:flex-end}
+#modal.on{display:flex}
+.sheet{width:100%;background:#fff8ef;border-top:3px solid #4a3027;border-radius:22px 22px 0 0;padding:20px 18px 26px}
+.sheet h2{margin:0 0 6px;font-size:22px}
+.sheet p{margin:0 0 14px;font-size:15px;color:#7a5a4e}
+.sheet .row{display:flex;flex-direction:column;gap:10px}
+.btn{min-height:50px;padding:10px 14px;border:2px solid #4a3027;border-radius:14px;background:#fff;font:inherit;font-weight:700;font-size:16px;color:#4a3027;text-align:left}
+.btn.pri{background:#ff8a5c;color:#fff}
+.btn:disabled{opacity:.45}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv"></canvas>
+  <div class="hud">
+    <div class="pill">🦴 간식 <span id="hTreat">0</span></div>
+    <div class="pill">🐾 친구 <span id="hFriend">0</span></div>
+    <div class="grow"></div>
+  </div>
+  <div id="toast"></div>
+  <div id="hint">화면을 누른 채 끌면 걸어요 (PC는 방향키)</div>
+  <div id="base"></div><div id="knob"></div>
+  <button id="act"></button>
+  <div id="modal"><div class="sheet"><h2 id="mTitle"></h2><p id="mText"></p><div class="row" id="mRow"></div></div></div>
+</div>
+<script>
+{
+/* ================= 기본 설정 ================= */
+const T=16, MW=48, MH=40, VW=192;
+const GRASS=0, PATH=1, WATER=2, TREE=3, FLOWER=4, BUILD=5;
+const $=id=>document.getElementById(id);
+const wrap=$('wrap'), cv=$('cv'), ctx=cv.getContext('2d');
+let VH=300;
+function resize(){
+  VH=Math.round(VW*wrap.clientHeight/Math.max(1,wrap.clientWidth));
+  cv.width=VW; cv.height=VH; ctx.imageSmoothingEnabled=false;
+}
+addEventListener('resize',resize); resize();
+
+/* 매번 같은 마을이 나오도록 고정된 난수를 쓴다 */
+let seed=20261203;
+const srnd=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+
+/* ================= 마을 지도 ================= */
+const map=new Uint8Array(MW*MH);
+const at=(x,y)=>(x<0||y<0||x>=MW||y>=MH)?TREE:map[y*MW+x];
+const set=(x,y,v)=>{if(x>=0&&y>=0&&x<MW&&y<MH)map[y*MW+x]=v};
+const solid=v=>v===WATER||v===TREE||v===BUILD;
+
+const buildings=[
+  {id:'home',   name:'우리 집',       x:8,  y:8,  w:6, h:5, wall:'#f6dcb8', roof:'#e0704a', sign:'#ffd166'},
+  {id:'shop',   name:'간식 가게',     x:30, y:8,  w:6, h:5, wall:'#fbeed2', roof:'#5cc6a8', sign:'#ff8a5c'},
+  {id:'shelter',name:'유기견 보호소', x:8,  y:26, w:7, h:5, wall:'#eaf2fb', roof:'#6f9be0', sign:'#ff6f91'},
+];
+buildings.forEach(b=>{b.dx=b.x+Math.floor(b.w/2); b.ty=b.y+b.h;});
+const bench={tx:33, ty:25};
+
+(function buildMap(){
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)
+    set(x,y,(x<2||y<2||x>=MW-2||y>=MH-2)?TREE:GRASS);
+  for(let x=2;x<MW-2;x++){set(x,19,PATH);set(x,20,PATH)}
+  for(let y=2;y<MH-2;y++){set(23,y,PATH);set(24,y,PATH)}
+  buildings.forEach(b=>{for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)set(x,y,BUILD)});
+  for(let y=13;y<19;y++){set(11,y,PATH);set(33,y,PATH)}          // 집, 가게 앞길
+  for(let y=31;y<=33;y++)set(11,y,PATH);                          // 보호소 앞길
+  for(let x=11;x<23;x++)set(x,33,PATH);
+  for(let x=25;x<=33;x++)set(x,26,PATH);                          // 공원 가는 길
+  for(let y=24;y<36;y++)for(let x=28;x<44;x++){                   // 공원 연못
+    const a=(x-37)/4.2,b=(y-30)/3; if(a*a+b*b<=1)set(x,y,WATER);
+  }
+  const nearPath=(x,y)=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>at(x+a,y+b)===PATH);
+  for(let y=2;y<MH-2;y++)for(let x=2;x<MW-2;x++){
+    if(at(x,y)!==GRASS||nearPath(x,y))continue;
+    const r=srnd();
+    if(r<0.06&&at(x,y-1)!==BUILD&&at(x,y+1)!==BUILD)set(x,y,TREE);
+    else if(r<0.13)set(x,y,FLOWER);
+  }
+  set(bench.tx,bench.ty,GRASS); set(bench.tx,bench.ty+1,PATH);
+})();
+
+const walkable=(px,py)=>!solid(at(Math.floor(px/T),Math.floor(py/T)));
+/* 발밑의 작은 상자가 막힌 칸에 걸리는지 본다 */
+const canStand=(x,y)=>walkable(x-3,y-1)&&walkable(x+3,y-1)&&walkable(x-3,y-5)&&walkable(x+3,y-5);
+function moveBy(e,dx,dy){
+  let moved=false;
+  if(dx&&canStand(e.x+dx,e.y)){e.x+=dx;moved=true}
+  if(dy&&canStand(e.x,e.y+dy)){e.y+=dy;moved=true}
+  return moved;
+}
+function freeSpot(){
+  for(let i=0;i<200;i++){
+    const tx=2+Math.floor(Math.random()*(MW-4)), ty=2+Math.floor(Math.random()*(MH-4));
+    const v=at(tx,ty);
+    if(v===GRASS||v===FLOWER||v===PATH)return {x:tx*T+8,y:ty*T+10};
+  }
+  return {x:23*T+8,y:19*T+10};
+}
+
+/* ================= 등장하는 것들 ================= */
+const S={treats:0, friends:new Set(), ribbon:null, donated:0};
+const player={x:11*T+8, y:16*T, dir:1, face:'down', moving:false};
+const dog={x:11*T-6, y:16*T+4, dir:1, moving:false, sniff:null, alert:0, col:'#f3ead8', col2:'#ffffff'};
+const NPC_POOL=[
+  {name:'초코',col:'#8a4f2c',col2:'#c98a5a'},{name:'두부',col:'#fbf8f2',col2:'#ffffff'},
+  {name:'보리',col:'#e0913f',col2:'#fff4e2'},{name:'까미',col:'#3a302c',col2:'#6b5a52'},
+  {name:'호두',col:'#b9875f',col2:'#f4e3cf'},{name:'구름',col:'#d9d9d9',col2:'#ffffff'},
+  {name:'단추',col:'#c98b5b',col2:'#e6b98f'},
+];
+const npcs=[];
+function addNpc(near){
+  const d=NPC_POOL[npcs.length]; if(!d)return null;
+  const p=near||freeSpot();
+  const n={...d,x:p.x,y:p.y,hx:p.x,hy:p.y,tx:p.x,ty:p.y,wait:1,dir:1,moving:false,cool:0};
+  npcs.push(n); return n;
+}
+[{x:27*T,y:20*T},{x:31*T,y:27*T},{x:16*T,y:19*T+8}].forEach(addNpc);
+
+const items=[];   // 길에 떨어진 간식과 강아지가 찾아낸 보물
+const hidden=[];  // 강아지만 냄새로 찾을 수 있는 자리
+const hearts=[];
+while(items.length<10)items.push({...freeSpot(),kind:'bone'});
+while(hidden.length<6)hidden.push(freeSpot());
+
+/* ================= 조작: 한 손 조이스틱 ================= */
+const joy={on:false,id:null,ox:0,oy:0,x:0,y:0};
+const keys={};
+const base=$('base'), knob=$('knob');
+function joyDraw(px,py){
+  const r=wrap.getBoundingClientRect();
+  base.style.left=(joy.ox-r.left)+'px'; base.style.top=(joy.oy-r.top)+'px';
+  knob.style.left=(px-r.left)+'px'; knob.style.top=(py-r.top)+'px';
+}
+cv.addEventListener('pointerdown',e=>{
+  if(joy.on)return;
+  joy.on=true; joy.id=e.pointerId; joy.ox=e.clientX; joy.oy=e.clientY; joy.x=joy.y=0;
+  cv.setPointerCapture(e.pointerId);
+  base.style.display=knob.style.display='block'; joyDraw(e.clientX,e.clientY);
+  $('hint').style.opacity=0;
+});
+cv.addEventListener('pointermove',e=>{
+  if(!joy.on||e.pointerId!==joy.id)return;
+  let dx=e.clientX-joy.ox, dy=e.clientY-joy.oy; const R=44, d=Math.hypot(dx,dy);
+  if(d>R){dx*=R/d;dy*=R/d}
+  joy.x=d<6?0:dx/R; joy.y=d<6?0:dy/R;
+  joyDraw(joy.ox+dx,joy.oy+dy);
+});
+const joyEnd=e=>{
+  if(!joy.on||e.pointerId!==joy.id)return;
+  joy.on=false; joy.x=joy.y=0; base.style.display=knob.style.display='none';
+};
+cv.addEventListener('pointerup',joyEnd); cv.addEventListener('pointercancel',joyEnd);
+addEventListener('keydown',e=>{keys[e.key]=true; if(e.key.startsWith('Arrow'))$('hint').style.opacity=0;
+  if((e.key===' '||e.key==='Enter')&&action&&!modalOpen){e.preventDefault();action.run()}});
+addEventListener('keyup',e=>{keys[e.key]=false});
+function inputVec(){
+  let x=joy.x, y=joy.y;
+  if(keys.ArrowLeft||keys.a)x-=1; if(keys.ArrowRight||keys.d)x+=1;
+  if(keys.ArrowUp||keys.w)y-=1; if(keys.ArrowDown||keys.s)y+=1;
+  const m=Math.hypot(x,y); if(m>1){x/=m;y/=m}
+  return {x,y};
+}
+
+/* ================= 화면 위 안내 ================= */
+let toastTimer=0;
+function toast(msg){const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('on'),1800)}
+function hud(){$('hTreat').textContent=S.treats; $('hFriend').textContent=S.friends.size}
+let modalOpen=false;
+function closeModal(){modalOpen=false; $('modal').classList.remove('on')}
+function openModal(title,text,buttons){
+  modalOpen=true; $('mTitle').textContent=title; $('mText').textContent=text;
+  const row=$('mRow'); row.textContent='';
+  [...buttons,{label:'나가기',run:closeModal}].forEach((b,i)=>{
+    const el=document.createElement('button'); el.className='btn'+(b.pri?' pri':''); el.textContent=b.label; el.disabled=!!b.off;
+    el.onclick=()=>b.run(); row.appendChild(el);
+  });
+  $('modal').classList.add('on');
+}
+const RIBBONS=[['빨간 리본','#e8565b'],['하늘 리본','#58b4ff'],['노란 리본','#ffd166']];
+function enter(b){
+  if(b.id==='home')openModal('우리 집','집 꾸미기(미니홈피)가 들어갈 자리예요.',[
+    {label:`간식 3개 주기 (보유 ${S.treats}개)`,pri:true,off:S.treats<3,run(){S.treats-=3;hud();hearts.push({x:dog.x,y:dog.y-14,t:0});closeModal();toast('맛있게 먹었어요!')}}]);
+  if(b.id==='shop')openModal('간식 가게',`모은 간식으로 꾸밈 아이템을 바꿔요. (보유 ${S.treats}개)`,
+    RIBBONS.map(([n,c])=>({label:`${n} · 간식 10개`,pri:S.ribbon!==c,off:S.treats<10||S.ribbon===c,
+      run(){S.treats-=10;S.ribbon=c;hud();closeModal();toast(n+'을 달았어요!')}})));
+  if(b.id==='shelter'){
+    const full=npcs.length>=NPC_POOL.length;
+    openModal('유기견 보호소',full?'보호소 친구들이 모두 마을에 놀러 나왔어요.':'간식을 나누면 보호소 친구가 마을로 산책을 나와요.',[
+      {label:`간식 5개 나누기 (보유 ${S.treats}개)`,pri:true,off:S.treats<5||full,
+        run(){S.treats-=5;S.donated++;hud();const n=addNpc({x:b.dx*T+8,y:(b.ty+1)*T+8});closeModal();toast(n.name+'가 산책을 나왔어요!')}}]);
+  }
+}
+function greet(n){
+  n.cool=4; hearts.push({x:n.x,y:n.y-14,t:0},{x:dog.x,y:dog.y-14,t:.15});
+  if(S.friends.has(n.name))toast(n.name+'가 반가워해요');
+  else{S.friends.add(n.name);S.treats+=2;hud();toast(n.name+'와 친구가 됐어요! 간식 +2')}
+}
+let action=null;
+const act=$('act');
+act.onclick=()=>{if(action)action.run()};
+function findAction(){
+  for(const b of buildings){
+    if(Math.abs(player.x-(b.dx*T+8))<12&&player.y>b.ty*T&&player.y<(b.ty+1)*T+6)return {label:b.name+' 들어가기',run:()=>enter(b)};
+  }
+  if(Math.hypot(player.x-(bench.tx*T+8),player.y-(bench.ty+1)*T-8)<14)
+    return {label:'벤치에서 쉬기',run(){hearts.push({x:dog.x,y:dog.y-14,t:0});toast('연못을 보며 잠깐 쉬었어요')}};
+  let best=null,bd=24;
+  for(const n of npcs){const d=dist(n,player); if(d<bd&&n.cool<=0){bd=d;best=n}}
+  return best?{label:best.name+'와 인사하기',run:()=>greet(best)}:null;
+}
+
+/* ================= 매 프레임 움직임 ================= */
+function update(dt,t){
+  if(modalOpen)return;
+  const v=inputVec();
+  player.moving=Math.hypot(v.x,v.y)>.1;
+  if(player.moving){
+    moveBy(player,v.x*62*dt,v.y*62*dt);
+    if(Math.abs(v.x)>.2)player.dir=v.x>0?1:-1;
+    player.face=Math.abs(v.y)>Math.abs(v.x)?(v.y<0?'up':'down'):'side';
+  }
+  // 강아지: 숨은 자리 냄새를 맡으면 달려가고, 아니면 보호자를 따라온다
+  if(!dog.sniff){
+    const h=hidden.find(h=>dist(h,dog)<40);
+    if(h){dog.sniff=h;dog.alert=1}
+  }
+  dog.alert=Math.max(0,dog.alert-dt);
+  const goal=dog.sniff||player, gd=dist(goal,dog);
+  dog.moving=false;
+  if(dog.sniff&&gd<4){
+    hidden.splice(hidden.indexOf(dog.sniff),1); hidden.push(freeSpot());
+    items.push({x:dog.sniff.x,y:dog.sniff.y,kind:'ball'}); dog.sniff=null; toast('킁킁! 뭔가 찾았어요');
+  }else if(dog.sniff||gd>18){
+    const sp=Math.min(dog.sniff?84:88,gd*4)*dt, dx=(goal.x-dog.x)/gd*sp, dy=(goal.y-dog.y)/gd*sp;
+    dog.moving=moveBy(dog,dx,dy);
+    if(Math.abs(dx)>.05)dog.dir=dx>0?1:-1;
+    if(!dog.moving&&dog.sniff){hidden.splice(hidden.indexOf(dog.sniff),1);hidden.push(freeSpot());dog.sniff=null}
+  }
+  if(dist(dog,player)>110){dog.x=player.x-8*player.dir;dog.y=player.y;dog.sniff=null}  // 너무 멀어지면 곁으로
+  // 마을 강아지들: 제자리 근처를 어슬렁거린다
+  for(const n of npcs){
+    n.cool-=dt; n.moving=false;
+    const d=Math.hypot(n.tx-n.x,n.ty-n.y);
+    if(d<2){n.wait-=dt; if(n.wait<=0){n.wait=1+Math.random()*3;n.tx=n.hx+(Math.random()-.5)*70;n.ty=n.hy+(Math.random()-.5)*70}}
+    else if(dist(n,player)>16){
+      const dx=(n.tx-n.x)/d*22*dt, dy=(n.ty-n.y)/d*22*dt;
+      n.moving=moveBy(n,dx,dy); if(Math.abs(dx)>.02)n.dir=dx>0?1:-1;
+      if(!n.moving){n.tx=n.x;n.ty=n.y}
+    }
+  }
+  // 줍기
+  for(let i=items.length-1;i>=0;i--){
+    const it=items[i];
+    if(dist(it,player)<9||dist(it,dog)<7){
+      items.splice(i,1);
+      if(it.kind==='bone'){S.treats+=1;items.push({...freeSpot(),kind:'bone'})}
+      else{S.treats+=5;toast('보물 발견! 간식 +5')}
+      hud();
+    }
+  }
+  for(let i=hearts.length-1;i>=0;i--){hearts[i].t+=dt; if(hearts[i].t>1.1)hearts.splice(i,1)}
+  action=findAction();
+  act.style.display=action?'block':'none';
+  if(action&&act.textContent!==action.label)act.textContent=action.label;
+}
+
+/* ================= 그리기 ================= */
+let camX=0, camY=0;
+const R=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x-camX),Math.round(y-camY),w,h)};
+function drawGround(t){
+  const x0=Math.floor(camX/T), y0=Math.floor(camY/T), x1=Math.ceil((camX+VW)/T), y1=Math.ceil((camY+VH)/T);
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
+    const v=at(tx,ty), px=tx*T, py=ty*T, k=(tx*7+ty*13)%5;
+    if(v===PATH){R(px,py,T,T,'#ecd9a8'); if(k===0)R(px+4,py+9,2,1,'#d8c08a'); if(k===2)R(px+11,py+4,2,1,'#d8c08a')}
+    else if(v===WATER){R(px,py,T,T,'#6fc3e8'); const s=Math.floor(t*2+tx+ty)%4; R(px+2+s*3,py+5,3,1,'#c9ecfb'); R(px+9-s*2,py+11,3,1,'#c9ecfb')}
+    else{
+      R(px,py,T,T,(tx+ty)%2?'#7fc66a':'#86cc70');
+      if(k===1)R(px+3,py+5,1,2,'#62ad52'); if(k===3)R(px+10,py+10,1,2,'#62ad52');
+      if(v===FLOWER){const c=['#ff8fa3','#ffd166','#ffffff'][k%3]; R(px+6,py+7,3,3,c); R(px+7,py+8,1,1,'#e09f3e'); R(px+7,py+10,1,3,'#4f9e45')}
+    }
+  }
+}
+function drawTree(x,y){ // x,y = 나무 밑동
+  R(x-7,y-3,14,3,'rgba(0,0,0,.14)'); R(x-1,y-8,3,7,'#8a5a3c');
+  R(x-7,y-20,14,10,'#3f9a55'); R(x-5,y-23,10,16,'#3f9a55'); R(x-5,y-21,6,5,'#58b46b'); R(x-3,y-23,5,2,'#58b46b');
+}
+function drawBuilding(b){
+  const x=b.x*T, y=b.y*T, w=b.w*T, h=b.h*T, roofH=30;
+  R(x,y+roofH,w,h-roofH,b.wall); R(x,y+h-3,w,3,'rgba(0,0,0,.12)');
+  R(x-2,y+6,w+4,roofH-4,b.roof); R(x+2,y+2,w-4,6,b.roof);
+  for(let i=4;i<w;i+=10)R(x+i,y+12,2,roofH-12,'rgba(0,0,0,.10)');
+  R(x-2,y+roofH,w+4,2,'#4a3027');
+  const dx=b.dx*T;
+  R(dx+2,y+h-20,12,20,'#7a4a34'); R(dx+4,y+h-18,8,18,'#96603f'); R(dx+10,y+h-10,2,2,'#ffd166');
+  R(x+8,y+roofH+8,10,10,'#bfe6f7'); R(x+12,y+roofH+8,1,10,'#fff'); R(x+w-18,y+roofH+8,10,10,'#bfe6f7'); R(x+w-14,y+roofH+8,1,10,'#fff');
+  R(dx+2,y+roofH-9,12,9,'#fff8ef'); R(dx+2,y+roofH-9,12,1,'#4a3027'); R(dx+2,y+roofH-1,12,1,'#4a3027');
+  if(b.id==='shop'){R(dx+4,y+roofH-6,8,2,b.sign);R(dx+4,y+roofH-7,2,4,b.sign);R(dx+10,y+roofH-7,2,4,b.sign)}       // 뼈다귀
+  if(b.id==='shelter'){R(dx+5,y+roofH-7,2,2,b.sign);R(dx+9,y+roofH-7,2,2,b.sign);R(dx+5,y+roofH-5,6,2,b.sign);R(dx+7,y+roofH-3,2,1,b.sign)} // 하트
+  if(b.id==='home'){R(dx+5,y+roofH-5,6,3,b.sign);R(dx+6,y+roofH-6,4,1,b.sign);R(dx+7,y+roofH-7,2,1,b.sign)}       // 집
+}
+function drawBench(){const x=bench.tx*T, y=bench.ty*T; R(x,y+6,16,3,'#b9875f');R(x,y+2,16,2,'#b9875f');R(x+1,y+9,2,5,'#7a4a34');R(x+13,y+9,2,5,'#7a4a34')}
+function drawPerson(p,t){
+  const x=p.x, y=p.y, step=p.moving?Math.floor(t*8)%2:0;
+  R(x-5,y-1,10,2,'rgba(0,0,0,.18)');
+  R(x-3,y-5+(step?-1:0),2,5,'#4a5f8a'); R(x+1,y-5+(step?0:-1),2,5,'#4a5f8a');
+  R(x-4,y-11,8,7,'#ff8a5c'); R(x-5,y-10,1,4,'#ffd9b8'); R(x+4,y-10,1,4,'#ffd9b8');
+  R(x-4,y-18,8,7,'#ffd9b8'); R(x-4,y-19,8,3,'#5a3a2a');
+  if(p.face==='up')R(x-4,y-18,8,6,'#5a3a2a');
+  else if(p.face==='side'){R(x+(p.dir>0?-4:2),y-17,2,5,'#5a3a2a'); R(x+(p.dir>0?1:-2),y-15,1,2,'#2b1d1a')}
+  else{R(x-2,y-15,1,2,'#2b1d1a'); R(x+1,y-15,1,2,'#2b1d1a')}
+}
+function drawDog(d,t,ribbon){
+  const f=d.dir>=0?1:-1, x=d.x, y=d.y, step=d.moving?Math.floor(t*10)%2:0, wag=Math.floor(t*(d.moving?10:5))%2;
+  const P=(dx,dy,w,h,c)=>R(f>0?x+dx:x-dx-w,y+dy,w,h,c);
+  R(x-6,y-1,12,2,'rgba(0,0,0,.18)');
+  P(-5,-3-(step?1:0),2,3,d.col); P(2,-3-(step?0:1),2,3,d.col);       // 다리
+  P(-6,-8,10,5,d.col); P(-5,-5,8,2,d.col2);                           // 몸
+  P(-8,-10-wag,2,3,d.col);                                             // 꼬리
+  P(2,-13,7,7,d.col); P(6,-9,4,3,d.col2); P(9,-9,1,1,'#2b1d1a');       // 머리, 주둥이, 코
+  P(2,-14,2,3,'#4a3027'); P(6,-11,1,2,'#2b1d1a');                      // 귀, 눈
+  if(ribbon)P(1,-8,2,3,ribbon);
+  if(d.alert>0){R(x-1,y-24,2,5,'#e8565b');R(x-1,y-18,2,2,'#e8565b')}   // 냄새 맡았을 때 느낌표
+}
+function drawItem(it,t){
+  const b=Math.floor(t*3+it.x)%2;
+  if(it.kind==='bone'){R(it.x-4,it.y-5-b,8,2,'#fff8ef');R(it.x-5,it.y-6-b,2,4,'#fff8ef');R(it.x+3,it.y-6-b,2,4,'#fff8ef')}
+  else{R(it.x-3,it.y-8-b,6,6,'#ff6f91');R(it.x-2,it.y-9-b,4,8,'#ff6f91');R(it.x-2,it.y-7-b,2,2,'#ffd0dc')}
+}
+function drawHeart(h){const y=h.y-h.t*16, c='#ff6f91'; R(h.x-3,y,2,2,c);R(h.x+1,y,2,2,c);R(h.x-3,y+2,6,2,c);R(h.x-2,y+4,4,1,c);R(h.x-1,y+5,2,1,c)}
+function draw(t){
+  camX=Math.max(0,Math.min(MW*T-VW,Math.round(player.x-VW/2)));
+  camY=Math.max(0,Math.min(MH*T-VH,Math.round(player.y-VH*0.55)));
+  drawGround(t);
+  drawBench();
+  // 서 있는 것들은 발 위치 순서로 그려서 앞뒤가 맞게 한다
+  const list=[];
+  const x0=Math.floor(camX/T)-1, y0=Math.floor(camY/T)-1, x1=Math.ceil((camX+VW)/T)+1, y1=Math.ceil((camY+VH)/T)+2;
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)if(at(tx,ty)===TREE)list.push({y:ty*T+T-1,f:()=>drawTree(tx*T+8,ty*T+T-1)});
+  buildings.forEach(b=>list.push({y:b.ty*T-1,f:()=>drawBuilding(b)}));
+  items.forEach(it=>list.push({y:it.y,f:()=>drawItem(it,t)}));
+  npcs.forEach(n=>list.push({y:n.y,f:()=>drawDog(n,t+n.hx,null)}));
+  list.push({y:dog.y,f:()=>drawDog(dog,t,S.ribbon)});
+  list.push({y:player.y,f:()=>drawPerson(player,t)});
+  list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
+  hearts.forEach(drawHeart);
+}
+
+/* ================= 실행 ================= */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now;
+  update(dt,now/1000); draw(now/1000);
+  requestAnimationFrame(frame);
+}
+hud(); requestAnimationFrame(frame);
+window.__beanpawVillage={S,player,dog,npcs,items,keys};  // 확인용
+}
+</script>
+</body>
+</html>
