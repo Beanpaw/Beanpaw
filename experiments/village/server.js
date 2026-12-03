@@ -19,14 +19,29 @@ let nextId = 1;
 const num = (v, lo, hi, d) => (typeof v === 'number' && isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
 const col = (v, d) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d);
 const word = (v, d) => (typeof v === 'string' && /^[a-z]{1,10}$/.test(v) ? v : d);
+const cleanName = v => (typeof v === 'string' ? v.replace(/[<>&"'\u0000-\u001f]/g, '').trim().slice(0, 8) : '');
+// 강아지의 생김새와 성향. 어떤 값이 실제로 쓰이는지는 받는 쪽(index.html의 cleanDna)이 다시 확인한다
+function dogDna(v) {
+  v = v && typeof v === 'object' ? v : {};
+  const st = v.stats && typeof v.stats === 'object' ? v.stats : {};
+  const stats = {};
+  for (const k of ['sta', 'nose', 'swim', 'smart', 'charm', 'brave']) stats[k] = Math.round(num(st[k], 1, 10, 5));
+  return {
+    c1: col(v.c1, '#d9a55f'), c2: col(v.c2, '#ffffff'), c3: col(v.c3, '#3a302c'),
+    ear: word(v.ear, 'up'), tail: word(v.tail, 'curl'), fur: word(v.fur, 'short'), mark: word(v.mark, 'none'),
+    socks: v.socks ? 1 : 0, blaze: v.blaze ? 1 : 0, tip: v.tip ? 1 : 0, darkEar: v.darkEar ? 1 : 0,
+    size: num(v.size, 0.7, 1.25, 1), leg: num(v.leg, 0.5, 1.25, 1), body: num(v.body, 0.85, 1.35, 1),
+    seed: Math.floor(num(v.seed, 1, 4294967295, 1)),
+    traits: (Array.isArray(v.traits) ? v.traits : []).filter(t => typeof t === 'string' && /^[a-z]{1,10}$/.test(t)).slice(0, 2),
+    stats, sex: v.sex === '암컷' ? '암컷' : '수컷', age: Math.round(num(v.age, 0, 20, 2)), name: cleanName(v.name),
+  };
+}
 function profile(m) {
   const l = m.look && typeof m.look === 'object' ? m.look : {};
-  const name = typeof m.name === 'string' ? m.name.replace(/[<>&"'\u0000-\u001f]/g, '').trim().slice(0, 8) : '';
   return {
-    name: name || '친구',
+    name: cleanName(m.name) || '친구',
     ribbon: col(m.ribbon, null),
-    dogCol: col(m.dogCol, '#f3ead8'),
-    dogCol2: col(m.dogCol2, '#ffffff'),
+    dog: dogDna(m.dog),
     look: {
       hair: word(l.hair, 'short'), hairCol: col(l.hairCol, '#5a3a2a'), skin: col(l.skin, '#ffd9b8'),
       top: word(l.top, 'tee'), topCol: col(l.topCol, '#ff8a5c'), botCol: col(l.botCol, '#4f6596'),
@@ -38,7 +53,7 @@ function state(m) {
   return {
     x: num(m.x, 0, 768, 184), y: num(m.y, 0, 640, 256), dir: m.dir < 0 ? -1 : 1,
     face: ['up', 'down', 'side'].includes(m.face) ? m.face : 'down', mv: !!m.mv,
-    dx: num(m.dx, 0, 768, 184), dy: num(m.dy, 0, 640, 256), dd: m.dd < 0 ? -1 : 1, dm: !!m.dm,
+    dx: num(m.dx, 0, 768, 184), dy: num(m.dy, 0, 640, 256), dd: m.dd < 0 ? -1 : 1, dm: !!m.dm, ds: !!m.ds,
     sc: m.sc === 'h' ? 'h' : 'v',
   };
 }

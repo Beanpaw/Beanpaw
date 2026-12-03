@@ -10,7 +10,34 @@ html,body{margin:0;height:100%;background:#1d1613;overflow:hidden;font:16px/1.4 
 #wrap{position:relative;height:100%;max-width:520px;margin:0 auto;background:#7fc66a;overflow:hidden;touch-action:none}
 canvas{display:block;width:100%;height:100%}
 .hud{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px 8px;pointer-events:none}
-#wardBtn{pointer-events:auto;font:inherit;font-weight:700;font-size:15px;color:#4a3027;cursor:pointer}
+#wardBtn,#dogBtn{pointer-events:auto;font:inherit;font-weight:700;font-size:15px;color:#4a3027;cursor:pointer}
+#dogInfo,#adopt,#photoDog{position:absolute;inset:0;background:rgba(29,22,19,.55);display:none;align-items:flex-end}
+#dogInfo.on,#adopt.on,#photoDog.on{display:flex}
+#dogInfo .sheet,#adopt .sheet,#photoDog .sheet{max-height:92%;overflow-y:auto;touch-action:pan-y}
+#dcv,#pcv{width:126px;height:99px;background:#eaf6e4;border:2px solid #e3d2c0;border-radius:16px;flex:0 0 auto}
+#pShot{width:126px;height:99px;border-radius:16px;border:2px dashed #d9c4b0;background:#fff center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#b9a79a;font-size:13px;flex:0 0 auto}
+#pPick{display:block;text-align:center;cursor:pointer}
+.sheet p.note{font-size:13px;margin:8px 0 2px}
+#aGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dcard{border:2px solid #e3d2c0;border-radius:14px;background:#fff;padding:6px 6px 8px;font:inherit;color:#4a3027;display:flex;flex-direction:column;align-items:center;gap:1px}
+.dcard.on{border-color:#ff8a5c;background:#fff1e8;box-shadow:0 0 0 3px #ffb08a}
+.dcard canvas{width:100%;max-width:160px;aspect-ratio:7/5;background:#eaf6e4;border-radius:10px}
+.dcard b{font-size:13px;margin-top:3px}
+.dcard span{font-size:12px;color:#7a5a4e;text-align:center}
+.row3{display:flex;gap:8px;margin-top:10px}
+.row3 .btn{flex:1;text-align:center}
+.wopts input[type=color]{width:44px;height:38px;border:2px solid #e3d2c0;border-radius:12px;padding:2px;background:#fff}
+#dTitle{font-size:18px}
+#dSub{font-size:13px;color:#7a5a4e}
+#dBody h3{margin:10px 0 4px;font-size:13px;font-weight:700;color:#7a5a4e}
+.bar{display:flex;align-items:center;gap:8px;font-size:14px;margin:4px 0}
+.bar span:first-child{width:64px}
+.bar span:last-child{width:44px;text-align:right;color:#7a5a4e}
+.bar i{flex:1;height:10px;border-radius:5px;background:#f0e2d2;overflow:hidden;display:block}
+.bar i b{display:block;height:100%;border-radius:5px;background:#ff8a5c}
+.trait{background:#fff;border:2px solid #e3d2c0;border-radius:12px;padding:8px 10px;margin-top:6px;font-size:14px}
+.trait b{display:block}
+.wname input::placeholder{color:#c4b3a6;font-size:14px}
 #ward{position:absolute;inset:0;background:rgba(29,22,19,.55);display:none;align-items:flex-end}
 #ward.on{display:flex}
 #ward .sheet{max-height:92%;overflow-y:auto;touch-action:pan-y}
@@ -70,6 +97,7 @@ canvas{display:block;width:100%;height:100%}
     <div class="pill" id="cozyPill" style="display:none">🏠 아늑함 <span id="hCozy">0</span></div>
     <div class="pill" id="netPill" style="display:none"></div>
     <div class="grow"></div>
+    <button class="pill" id="dogBtn">🐶 파트너</button>
     <button class="pill" id="wardBtn">👕 옷장</button>
   </div>
   <div id="toast"></div>
@@ -88,6 +116,30 @@ canvas{display:block;width:100%;height:100%}
       <div class="wname"><label for="wName">이름 (다른 사람에게 보여요)</label><input id="wName" maxlength="8" autocomplete="off"><button id="wDone" class="btn pri">완료</button></div>
     </div>
     <div id="wRows"></div>
+  </div></div>
+  <div id="dogInfo"><div class="sheet">
+    <div class="wtop">
+      <canvas id="dcv" width="168" height="132"></canvas>
+      <div class="wname"><b id="dTitle"></b><span id="dSub"></span><button id="dClose" class="btn pri">닫기</button></div>
+    </div>
+    <div id="dBody"></div>
+    <div class="row3"><button id="dShelter" class="btn">보호소에서 다른 아이 만나기</button><button id="dPhoto" class="btn">사진으로 다시 만들기</button></div>
+  </div></div>
+  <div id="adopt"><div class="sheet">
+    <h2>유기견 보호소</h2>
+    <p id="aText"></p>
+    <div id="aGrid"></div>
+    <div class="wname" style="margin-top:10px"><label for="aName">이름 지어 주기</label><input id="aName" maxlength="8" autocomplete="off" placeholder="비워 두면 이름을 골라 드려요"></div>
+    <div class="row3"><button id="aMore" class="btn">다른 아이들 보기</button><button id="aPhoto" class="btn">사진으로 만들기</button></div>
+    <div class="row3"><button id="aClose" class="btn">닫기</button><button id="aOk" class="btn pri">이 아이와 함께하기</button></div>
+  </div></div>
+  <div id="photoDog"><div class="sheet">
+    <div class="wtop"><div id="pShot"><span>사진</span></div><canvas id="pcv" width="168" height="132"></canvas></div>
+    <label class="btn pri" id="pPick">강아지 사진 고르기<input id="pFile" type="file" accept="image/*" hidden></label>
+    <p class="note">사진은 이 기기 안에서 털색을 뽑는 데만 쓰이고 어디에도 전송되지 않아요. 귀, 꼬리, 무늬는 아래에서 사진과 비슷하게 맞춰 주세요.</p>
+    <div id="pRows"></div>
+    <div class="wname" style="margin-top:10px"><label for="pName">이름</label><input id="pName" maxlength="8" autocomplete="off" placeholder="비워 두면 이름을 골라 드려요"></div>
+    <div class="row3"><button id="pCancel" class="btn">취소</button><button id="pOk" class="btn pri">이 모습으로 함께하기</button></div>
   </div></div>
   <div id="modal"><div class="sheet"><h2 id="mTitle"></h2><p id="mText"></p><div class="row" id="mRow"></div></div></div>
 </div>
@@ -150,13 +202,18 @@ const bench={tx:33, ty:25};
   set(bench.tx,bench.ty,GRASS); set(bench.tx,bench.ty+1,PATH);
 })();
 
-const walkable=(px,py)=>scene==='home'?homeWalk(px,py):!solid(at(Math.floor(px/T),Math.floor(py/T)));
+/* water=true면 연못도 지나갈 수 있다 (헤엄치는 강아지용) */
+const walkable=(px,py,water)=>{
+  if(scene==='home')return homeWalk(px,py);
+  const v=at(Math.floor(px/T),Math.floor(py/T));
+  return !(solid(v)&&!(water&&v===WATER));
+};
 /* 발밑의 작은 상자가 막힌 칸에 걸리는지 본다 */
-const canStand=(x,y)=>walkable(x-3,y-1)&&walkable(x+3,y-1)&&walkable(x-3,y-5)&&walkable(x+3,y-5);
-function moveBy(e,dx,dy){
+const canStand=(x,y,w)=>walkable(x-3,y-1,w)&&walkable(x+3,y-1,w)&&walkable(x-3,y-5,w)&&walkable(x+3,y-5,w);
+function moveBy(e,dx,dy,w){
   let moved=false;
-  if(dx&&canStand(e.x+dx,e.y)){e.x+=dx;moved=true}
-  if(dy&&canStand(e.x,e.y+dy)){e.y+=dy;moved=true}
+  if(dx&&canStand(e.x+dx,e.y,w)){e.x+=dx;moved=true}
+  if(dy&&canStand(e.x,e.y+dy,w)){e.y+=dy;moved=true}
   return moved;
 }
 function freeSpot(){
@@ -167,6 +224,94 @@ function freeSpot(){
   }
   return {x:23*T+8,y:19*T+10};
 }
+
+/* ================= 강아지 생김새와 성향 ================= */
+/* 견종으로 나누지 않는다. 강아지 한 마리는 생김새 값(dna)과 성향 한두 개로 정해진다.
+   보호소 아이들은 흔히 만나는 믹스견의 모습 몇 가지(COATS)를 바탕으로 조금씩 다르게 만들어져서,
+   부위마다 따로 섞여 어색해지는 일이 없다. 사진으로 만든 강아지도 같은 dna 형식을 쓴다. */
+const STATS=[['sta','체력'],['nose','후각'],['swim','수영'],['smart','지능'],['charm','애교'],['brave','용기']];
+/* 성향: [이름, 설명, 함께 높아지는 능력치] */
+const TRAITS={
+  water:['물놀이 좋아함','물가에 가면 뛰어들어 헤엄쳐요.','swim'],
+  nose:['킁킁 탐지','숨은 보물 냄새를 훨씬 멀리서 맡아요.','nose'],
+  smart:['영리함','보물을 찾으면 간식을 3개 더 얻어요.','smart'],
+  charm:['애교쟁이','새 친구를 사귀면 간식을 2개 더 받아요.','charm'],
+  dig:['땅파기','걷다가 땅에서 간식을 파내요.','nose'],
+  zoom:['신나는 발걸음','함께 걸으면 걸음이 빨라져요.','sta'],
+  guard:['든든한 경호','보호자 곁에 바짝 붙어 다녀요.','brave'],
+  stubborn:['마이웨이','가끔 제자리에 앉아 버텨요.','brave'],
+};
+const EARS=[['up','쫑긋한 귀'],['half','반쯤 접힌 귀'],['flop','처진 귀'],['long','길게 늘어진 귀']];
+const TAILS=[['curl','말린 꼬리'],['plume','풍성한 꼬리'],['thin','가는 꼬리'],['stub','짧은 꼬리']];
+const FURS=[['short','짧은 털'],['fluffy','복슬한 털'],['wiry','부스스한 털'],['curly','곱슬 털'],['long','긴 털']];
+const MARKS=[['none','무늬 없음'],['chest','가슴이 밝음'],['full','가슴·볼·눈썹'],['mask','짙은 주둥이'],['patch','얼룩'],['saddle','등에 짙은 무늬']];
+const SIZES=[[.82,'작게'],[1,'보통'],[1.15,'크게']];
+const DOG_NAMES=['콩이','보리','두부','호두','초코','구름','단추','까미','밤이','누룽지','감자','땅콩','모찌','라떼'];
+const WHITE='#ffffff';
+/* 보호소에서 흔히 만나는 모습들. w는 나올 확률의 비중이다. */
+const COATS=[
+  {w:4,c1:['#d9a55f','#e0b06e','#c8904c','#e6bf86'],c3:['#3a302c'],mark:['none','chest','chest','mask','full'],ear:['up','up','half','flop'],tail:['curl','curl','plume','thin'],fur:['short','short','fluffy'],size:[.92,1.12]},   // 누런 털
+  {w:3,c1:['#f6f0e4','#fbf8f2','#efe6d4'],c3:['#c8904c'],mark:['none','none','none','patch'],ear:['up','up','half'],tail:['curl','curl','plume'],fur:['short','fluffy'],size:[.92,1.12]},                                              // 흰 털
+  {w:2,c1:['#3a302c','#2f2927','#4a3a33'],c2:['#c98a55',WHITE],c3:['#3a302c'],mark:['none','chest','full','full'],ear:['up','half','flop'],tail:['curl','thin','plume'],fur:['short','short','fluffy'],size:[.9,1.12]},                 // 검은 털
+  {w:2,c1:['#f6f0e4','#fbf8f2'],c3:['#3a302c','#8a5a3c','#c98a55'],mark:['patch'],ear:['flop','half','up'],tail:['thin','curl','plume'],fur:['short'],size:[.85,1.05]},                                                                // 흰 바탕에 얼룩
+  {w:3,c1:['#a9683a','#b87a45','#8a4f2c','#c0703a'],c3:['#3a302c'],mark:['none','none','chest','chest'],ear:['flop','half','long'],tail:['plume','thin','curl'],fur:['fluffy','short','fluffy'],size:[.88,1.15]},                       // 갈색 털
+  {w:2,c1:['#f3efe6','#dcd6cc','#e8dcc6'],c3:['#6b625c','#8a7a6c','#3a302c'],mark:['none'],ear:['flop','half'],tail:['plume','thin','stub'],fur:['wiry','wiry','curly'],size:[.76,.9],darkEar:.7},                                     // 부스스한 작은 아이
+  {w:2,c1:['#d9a55f','#c8904c','#e6bf86'],c3:['#3a302c','#4a3327'],mark:['saddle'],ear:['flop','half','up'],tail:['thin','curl'],fur:['short'],size:[.88,1.08]},                                                                       // 등에 짙은 무늬
+  {w:2,c1:['#ead7b0','#e3c896','#f0e2c4'],c3:['#3a302c','#5a4638'],mark:['mask'],ear:['half','up','flop'],tail:['curl','plume'],fur:['short','fluffy'],size:[.9,1.1],darkEar:.8},                                                      // 크림색에 짙은 얼굴
+];
+function hexRgb(h){const n=parseInt(h.slice(1),16); return [n>>16,n>>8&255,n&255]}
+function rgbHex(c){return '#'+c.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('')}
+function tint(hex,f){return rgbHex(hexRgb(hex).map(v=>f>0?v+(255-v)*f:v*(1+f)))}   // f>0 밝게, f<0 어둡게
+function blend(pairs){const o=[0,0,0]; pairs.forEach(([h,w])=>hexRgb(h).forEach((v,i)=>{o[i]+=v*w})); return rgbHex(o)}
+const lum=h=>hexRgb(h).reduce((a,v)=>a+v,0);   // 0(검정)~765(흰색)
+function seeded(seed){let a=seed>>>0; return ()=>{a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296}}
+function randomDna(r){
+  r=r||Math.random; const pick=a=>a[Math.floor(r()*a.length)];
+  let x=r()*COATS.reduce((s,c)=>s+c.w,0), C=COATS[0]; for(const c of COATS){x-=c.w; if(x<=0){C=c;break}}
+  const c1=tint(pick(C.c1),(r()-.5)*.12), mark=pick(C.mark), bib=mark==='chest'||mark==='full'||mark==='saddle';
+  const c2=lum(c1)>640?WHITE:(bib?(C.c2?pick(C.c2):WHITE):blend([[c1,.55],[WHITE,.45]]));
+  const d={c1,c2,c3:pick(C.c3),ear:pick(C.ear),tail:pick(C.tail),fur:pick(C.fur),mark,
+    socks:bib&&r()<.4?1:0,blaze:(mark==='chest'||mark==='saddle')&&r()<.25?1:0,tip:bib&&r()<.3?1:0,darkEar:r()<(C.darkEar||0)?1:0,
+    size:+(C.size[0]+r()*(C.size[1]-C.size[0])).toFixed(2),leg:+(.88+r()*.24).toFixed(2),body:+(.95+r()*.13).toFixed(2),seed:Math.floor(r()*4294967295)+1};
+  d.traits=Object.keys(TRAITS).sort(()=>r()-.5).slice(0,r()<.45?2:1);
+  d.stats={}; STATS.forEach(([k])=>{d.stats[k]=4+Math.floor(r()*4)});
+  d.traits.forEach(id=>{const k=TRAITS[id][2]; d.stats[k]=Math.min(10,d.stats[k]+3)});
+  d.sex=r()<.5?'수컷':'암컷'; d.age=1+Math.floor(r()*8); d.name='';
+  return d;
+}
+/* 저장된 값이나 다른 사람에게서 받은 값은 형식이 맞는지 확인하고 쓴다 */
+function cleanDna(v){
+  v=v&&typeof v==='object'?v:{};
+  const c=(x,d)=>typeof x==='string'&&/^#[0-9a-fA-F]{6}$/.test(x)?x:d, one=(x,list,d)=>list.some(o=>o[0]===x)?x:d;
+  const n=(x,lo,hi,d)=>typeof x==='number'&&isFinite(x)?Math.max(lo,Math.min(hi,x)):d, st=v.stats&&typeof v.stats==='object'?v.stats:{}, stats={};
+  STATS.forEach(([k])=>{stats[k]=Math.round(n(st[k],1,10,5))});
+  return {c1:c(v.c1,'#d9a55f'),c2:c(v.c2,WHITE),c3:c(v.c3,'#3a302c'),ear:one(v.ear,EARS,'up'),tail:one(v.tail,TAILS,'curl'),fur:one(v.fur,FURS,'short'),mark:one(v.mark,MARKS,'none'),
+    socks:v.socks?1:0,blaze:v.blaze?1:0,tip:v.tip?1:0,darkEar:v.darkEar?1:0,size:n(v.size,.7,1.25,1),leg:n(v.leg,.5,1.25,1),body:n(v.body,.85,1.35,1),seed:Math.floor(n(v.seed,1,4294967295,1)),
+    traits:(Array.isArray(v.traits)?v.traits:[]).filter(t=>Object.prototype.hasOwnProperty.call(TRAITS,t)).slice(0,2),stats,
+    sex:v.sex==='암컷'?'암컷':'수컷',age:Math.round(n(v.age,0,20,2)),name:typeof v.name==='string'?v.name.replace(/[<>&"']/g,'').trim().slice(0,8):''};
+}
+/* dna → 그릴 때 쓰는 값. 얼룩의 위치는 seed로 정해져서 언제 그려도 같다. */
+function lookFrom(d){
+  const r=seeded(d.seed), m=d.mark, col=d.c1, spots=[];
+  const marks={chest:m==='chest'||m==='full'||m==='saddle',cheeks:m==='full'||m==='saddle',brows:m==='full',saddle:m==='saddle',mask:m==='mask',socks:!!d.socks,blaze:!!d.blaze,tip:!!d.tip};
+  if(m==='patch'){
+    const n=2+Math.floor(r()*2);
+    for(let i=0;i<n;i++)spots.push({x:-4.2+i*(7/n)+r()*1.6,y:-2.6+r()*3.4,r:1.9+r()*1.4,k:r()*100});
+    marks.eyePatch=r()<.6;
+  }
+  const darkEar=!!d.darkEar||(m==='patch'&&r()<.7)||m==='mask', up=d.ear==='up'||d.ear==='half';
+  return {col,col2:d.c2,dark:d.c3,ear:d.ear,tail:d.fur==='curly'&&d.tail==='thin'?'pom':d.tail,fur:d.fur,marks,spots,spotCol:m==='patch'?d.c3:null,
+    size:d.size,leg:d.leg,body:d.body,shade:tint(col,-.13),lite:tint(col,.2),belly:blend([[col,.45],[d.c2,.55]]),
+    line:blend([[tint(col,-.5),.7],['#4a3027',.3]]),darkEar,
+    earCol:darkEar?d.c3:tint(col,up||lum(col)>640?-.1:-.24),earFar:darkEar?tint(d.c3,-.12):tint(col,-.13),
+    darkFace:lum(col)<300||(marks.eyePatch&&lum(d.c3)<300)};
+}
+function dogFrom(v){
+  const dna=cleanDna(v);
+  return {dna,look:lookFrom(dna),stats:dna.stats,traits:dna.traits.map(id=>({id,name:TRAITS[id][0],desc:TRAITS[id][1]}))};
+}
+const nameOf=(list,v)=>(list.find(o=>o[0]===v)||list[0])[1];
+const describeDog=d=>[nameOf(FURS,d.fur),nameOf(EARS,d.ear),nameOf(TAILS,d.tail),d.mark==='none'?null:nameOf(MARKS,d.mark)].filter(Boolean).join(' · ');
 
 /* ================= 등장하는 것들 ================= */
 const S={treats:0, friends:new Set(), ribbon:null, donated:0};
@@ -181,18 +326,16 @@ const BOT_COLS=['#4f6596','#3a3f4c','#8a6a4c','#c9d0d8','#7fb38a'];
 const LOOK0={hair:'short',hairCol:'#5a3a2a',skin:'#ffd9b8',top:'tee',topCol:'#ff8a5c',botCol:'#4f6596',hat:'none',hatCol:'#e8565b'};
 S.look={...LOOK0}; S.name='친구'+Math.floor(100+Math.random()*900);
 const player={x:11*T+8, y:16*T, dir:1, face:'down', moving:false};
-const dog={x:11*T-6, y:16*T+4, dir:1, moving:false, sniff:null, alert:0, col:'#f3ead8', col2:'#ffffff'};
-const NPC_POOL=[
-  {name:'초코',col:'#8a4f2c',col2:'#c98a5a'},{name:'두부',col:'#fbf8f2',col2:'#ffffff'},
-  {name:'보리',col:'#e0913f',col2:'#fff4e2'},{name:'까미',col:'#3a302c',col2:'#6b5a52'},
-  {name:'호두',col:'#b9875f',col2:'#f4e3cf'},{name:'구름',col:'#d9d9d9',col2:'#ffffff'},
-  {name:'단추',col:'#c98b5b',col2:'#e6b98f'},
+const dog={x:11*T-6, y:16*T+4, dir:1, moving:false, sniff:null, alert:0};   // 외형·능력치·성향은 setMyDog()가 유전자로 채운다
+const NPC_POOL=[   // 마을 강아지들. seed가 같으면 늘 같은 모습으로 만들어진다
+  {name:'초코',seed:11},{name:'두부',seed:12},{name:'보리',seed:13},{name:'까미',seed:14},
+  {name:'호두',seed:15},{name:'구름',seed:16},{name:'단추',seed:17},
 ];
 const npcs=[];
 function addNpc(near){
   const d=NPC_POOL[npcs.length]; if(!d)return null;
   const p=near||freeSpot();
-  const n={...d,x:p.x,y:p.y,hx:p.x,hy:p.y,tx:p.x,ty:p.y,wait:1,dir:1,moving:false,cool:0};
+  const n={name:d.name,...dogFrom(randomDna(seeded(d.seed))),x:p.x,y:p.y,hx:p.x,hy:p.y,tx:p.x,ty:p.y,wait:1,dir:1,moving:false,cool:0,alert:0};
   npcs.push(n); return n;
 }
 [{x:27*T,y:20*T},{x:31*T,y:27*T},{x:16*T,y:19*T+8}].forEach(addNpc);
@@ -232,18 +375,24 @@ function homeWalk(px,py){const tx=Math.floor(px/T), ty=Math.floor(py/T); return 
 
 /* 저장: 간식, 친구, 리본, 집 꾸밈을 이 브라우저에 남긴다 */
 const SAVE_KEY='beanpaw-village-v1';
-function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({treats:S.treats,friends:[...S.friends],ribbon:S.ribbon,donated:S.donated,look:S.look,name:S.name,home:H}))}catch(e){}}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({treats:S.treats,friends:[...S.friends],ribbon:S.ribbon,donated:S.donated,look:S.look,name:S.name,dog:dogChosen?dog.dna:undefined,home:H}))}catch(e){}}
+let savedDog=null, dogChosen=false;   // 아직 고르지 않은 임시 강아지는 저장하지 않는다
 (function load(){try{
   const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(!d)return;
   S.treats=d.treats|0; S.friends=new Set(d.friends||[]); S.ribbon=d.ribbon||null; S.donated=d.donated|0;
   if(d.look&&typeof d.look==='object')S.look={...LOOK0,...d.look};
   if(typeof d.name==='string'&&d.name.trim())S.name=d.name.trim().slice(0,8);
+  if(d.dog&&typeof d.dog.c1==='string')savedDog=d.dog;
   if(d.home&&Array.isArray(d.home.placed)){
     H.wall=(d.home.wall|0)%WALLS.length; H.floor=(d.home.floor|0)%FLOORS.length; H.inv=d.home.inv||{};
     H.placed=d.home.placed.filter(f=>FURN[f.id]);
   }
   for(let i=0;i<S.donated;i++)addNpc();
 }catch(e){}})();
+/* 파트너 강아지: 저장된 아이가 없으면 임시로 한 마리를 두고, 시작할 때 보호소에서 고르게 한다 */
+setMyDog(savedDog||randomDna());
+dogChosen=!!savedDog;
+const needAdopt=!savedDog;
 rebuildHome();
 
 /* 서 있는 자리가 가구에 막혔으면 가장 가까운 빈칸으로 옮긴다 */
@@ -266,7 +415,7 @@ function homeUi(){
 function enterHome(){
   scene='home'; camInit=false; idleT=0;
   player.x=MAT.tx*T+8; player.y=RH*T-8; player.face='up';
-  dog.x=player.x-12; dog.y=player.y; dog.sniff=null; dog.alert=0; dog.rest=false;
+  dog.x=player.x-12; dog.y=player.y; dog.sniff=null; dog.alert=0; dog.rest=false; dog.swim=false; dog.swimT=0; dog.sit=0;
   settle(); $('hint').style.opacity=0; homeUi();
 }
 function exitHome(){
@@ -443,7 +592,7 @@ function enter(b){
 function greet(n){
   n.cool=4; hearts.push({x:n.x,y:n.y-14,t:0},{x:dog.x,y:dog.y-14,t:.15});
   if(S.friends.has(n.name))toast(n.name+'가 반가워해요');
-  else{S.friends.add(n.name);S.treats+=2;hud();toast(n.name+'와 친구가 됐어요! 간식 +2')}
+  else{const k=2+(has('charm')?2:0); S.friends.add(n.name); S.treats+=k; hud(); toast(`${n.name}와 친구가 됐어요! 간식 +${k}`)}   // 애교쟁이
 }
 let action=null;
 const act=$('act');
@@ -472,29 +621,13 @@ function update(dt,t){
   const v=inputVec();
   player.moving=Math.hypot(v.x,v.y)>.1;
   if(player.moving){
-    moveBy(player,v.x*62*dt,v.y*62*dt);
+    const spd=62*(has('zoom')?1.12:1);   // 신나는 발걸음
+    moveBy(player,v.x*spd*dt,v.y*spd*dt);
     if(Math.abs(v.x)>.2)player.dir=v.x>0?1:-1;
     player.face=Math.abs(v.y)>Math.abs(v.x)?(v.y<0?'up':'down'):'side';
   }
   if(scene==='home'){updateHome(dt); stepHearts(dt); showAction(); return}
-  // 강아지: 숨은 자리 냄새를 맡으면 달려가고, 아니면 보호자를 따라온다
-  if(!dog.sniff){
-    const h=hidden.find(h=>dist(h,dog)<40);
-    if(h){dog.sniff=h;dog.alert=1}
-  }
-  dog.alert=Math.max(0,dog.alert-dt);
-  const goal=dog.sniff||player, gd=dist(goal,dog);
-  dog.moving=false;
-  if(dog.sniff&&gd<4){
-    hidden.splice(hidden.indexOf(dog.sniff),1); hidden.push(freeSpot());
-    items.push({x:dog.sniff.x,y:dog.sniff.y,kind:'ball'}); dog.sniff=null; toast('킁킁! 뭔가 찾았어요');
-  }else if(dog.sniff||gd>18){
-    const sp=Math.min(dog.sniff?84:88,gd*4)*dt, dx=(goal.x-dog.x)/gd*sp, dy=(goal.y-dog.y)/gd*sp;
-    dog.moving=moveBy(dog,dx,dy);
-    if(Math.abs(dx)>.05)dog.dir=dx>0?1:-1;
-    if(!dog.moving&&dog.sniff){hidden.splice(hidden.indexOf(dog.sniff),1);hidden.push(freeSpot());dog.sniff=null}
-  }
-  if(dist(dog,player)>110){dog.x=player.x-8*player.dir;dog.y=player.y;dog.sniff=null}  // 너무 멀어지면 곁으로
+  updateDog(dt);
   // 마을 강아지들: 제자리 근처를 어슬렁거린다
   for(const n of npcs){
     n.cool-=dt; n.moving=false;
@@ -512,7 +645,7 @@ function update(dt,t){
     if(dist(it,player)<9||dist(it,dog)<7){
       items.splice(i,1);
       if(it.kind==='bone'){S.treats+=1;items.push({...freeSpot(),kind:'bone'})}
-      else{S.treats+=5;toast('보물 발견! 간식 +5')}
+      else{const n=5+(has('smart')?3:0); S.treats+=n; toast('보물 발견! 간식 +'+n)}   // 영리함
       hud();
     }
   }
@@ -679,23 +812,184 @@ function drawName(x,y,name){
   ctx.lineWidth=1.6; ctx.lineJoin='round'; ctx.strokeStyle='rgba(255,248,239,.95)'; ctx.strokeText(name,x,y);
   ctx.fillStyle='#4a3027'; ctx.fillText(name,x,y);
 }
-function drawDog(d,t,ribbon){
-  if(!d.shade){d.shade=shadeCol(d.col,-.13); d.ear=shadeCol(d.col,-.26)}
-  const mv=d.moving, ph=t*14, sw=mv?Math.sin(ph)*2:0, bob=mv?Math.abs(Math.sin(ph))*.8:Math.sin(t*3)*.25, wag=Math.sin(t*(mv?18:9))*.5;
-  shadow(d.x,d.y,7.2,2.2);
-  ctx.save(); ctx.translate(d.x,d.y-bob); ctx.scale(d.dir>=0?1:-1,1);
-  ctx.save(); ctx.translate(-5.6,-7.4); ctx.rotate(-.9+wag); rr(-1.3,-6,2.6,6.6,1.3,d.col); ctx.restore();  // 꼬리
-  line(-4,-4,-4-sw*.6,-.9+bob,2.3,d.shade); line(3,-4,3+sw*.6,-.9+bob,2.3,d.shade);                        // 뒤쪽 다리
-  line(-2.4,-4,-2.4+sw*.6,-.9+bob,2.3,d.col); line(4.6,-4,4.6-sw*.6,-.9+bob,2.3,d.col);                    // 앞쪽 다리
-  ell(0,-6,6.8,4.1,d.col); ell(.6,-4.5,4.6,2,d.col2);                                                     // 몸, 배
-  if(ribbon){line(3,-10,3.8,-6.2,1.5,ribbon); ell(1.5,-9.6,1.7,1.1,ribbon,.6); ell(1.7,-7.2,1.7,1.1,ribbon,-.6); circ(2.9,-8.4,1.1,ribbon)}
-  circ(6,-10.6,4.7,d.col);                                                                                // 머리
-  ell(9.3,-9.2,2.7,2.1,d.col2); circ(11.3,-9.9,.95,'#2b1d1a');                                            // 주둥이, 코
-  ell(3.5,-11.4,1.8,3.3,d.ear,.5);                                                                        // 귀
-  circ(7.2,-11.4,.85,'#2b1d1a'); circ(7.45,-11.65,.3,'#ffffff');                                          // 눈
-  ell(7.7,-8.6,1.1,.65,'rgba(255,130,140,.45)');
+/* ---------- 강아지 그리기 ----------
+   모든 좌표는 오른쪽을 보는 강아지 기준이고 발밑이 (0,0)이다.
+   먼저 모든 부위의 윤곽선을 그리고 그 위에 색을 채워서, 겹치는 안쪽 선은 가려지고 바깥 윤곽만 남게 한다.
+   무늬는 몸과 머리 모양으로 잘라내서(clip) 몸 밖으로 삐져나오지 않는다. */
+const DOG_SCALE=1.2;
+function blobPath(cx,cy,r,k){   // 둥글지만 고르지 않은 얼룩 모양
+  const n=7, P=new Path2D(), pt=i=>{
+    const a=i/n*6.2832, v=Math.sin(k*12.9898+i*78.233)*43758.5453, q=r*(.72+.5*(v-Math.floor(v)));
+    return [cx+Math.cos(a)*q*1.3,cy+Math.sin(a)*q*.85]};
+  const p0=pt(0), p1=pt(1); P.moveTo((p0[0]+p1[0])/2,(p0[1]+p1[1])/2);
+  for(let i=1;i<=n;i++){const a=pt(i%n), b=pt((i+1)%n); P.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2)}
+  return P;
+}
+function fillPath(P,c){ctx.fillStyle=c; ctx.fill(P)}
+function edge(P,c,w){ctx.strokeStyle=c; ctx.lineWidth=w; ctx.lineJoin='round'; ctx.lineCap='round'; ctx.stroke(P)}
+function earPath(kind,hx,hy,far){
+  const P=new Path2D(), o=far?3.4:0;
+  if(kind==='up'){
+    P.moveTo(hx-4.3+o,hy-2.2); P.quadraticCurveTo(hx-4.6+o,hy-7.4,hx-2.2+o,hy-9); P.quadraticCurveTo(hx-.2+o,hy-6.6,hx+.2+o,hy-3.6); P.closePath();
+  }else if(kind==='half'){   // 서 있다가 끝이 앞으로 접힌 귀
+    P.moveTo(hx-4.3+o,hy-2.2); P.quadraticCurveTo(hx-4.7+o,hy-5.6,hx-3+o,hy-7.2); P.lineTo(hx-.3+o,hy-5.8); P.lineTo(hx+.2+o,hy-3.6); P.closePath();
+  }else{
+    const d=kind==='long'?6.6:3.4;   // 귀가 늘어지는 길이
+    P.moveTo(hx-2.2,hy-4.1); P.bezierCurveTo(hx-6.6,hy-4,hx-6.6,hy+d-1,hx-4,hy+d);
+    P.bezierCurveTo(hx-1.8,hy+d,hx-1.2,hy-1.2,hx-.6,hy-3.8); P.closePath();
+  }
+  return P;
+}
+function dogHead(L,hx,hy,happy){
+  const M=L.marks, O=L.line, Hd=new Path2D(), Sn=new Path2D(), up=L.ear==='up'||L.ear==='half';
+  Hd.ellipse(hx,hy,5.1,4.7,0,0,7); Sn.ellipse(hx+4,hy+1.6,3,2.25,0,0,7);
+  const near=earPath(L.ear,hx,hy,false), far=up?earPath(L.ear,hx,hy,true):null;
+  const bumps=[];   // 털 가장자리의 몽글몽글함: [x, y, 반지름]
+  if(L.fur==='curly')for(let a=3.0;a<6.5;a+=.52)bumps.push([hx+Math.cos(a)*4.6,hy+Math.sin(a)*4.3,1.65]);
+  if(L.fur==='wiry')for(let a=3.3;a<6.0;a+=.45)bumps.push([hx+Math.cos(a)*4.9,hy+Math.sin(a)*4.5,1.05]);
+  if(L.fur==='fluffy')bumps.push([hx-3.4,hy+2.9,1.9],[hx-1.6,hy+4,1.8]);
+  let beard=null; if(L.fur==='wiry'){beard=new Path2D(); beard.ellipse(hx+4.4,hy+3.5,2.6,1.7,0,0,7)}   // 부스스한 털의 턱수염
+  // 윤곽선
+  if(far)edge(far,O,1.1);
+  edge(Hd,O,1.1); edge(Sn,O,1.1); edge(near,O,1.1); if(beard)edge(beard,O,1.1);
+  bumps.forEach(b=>circ(b[0],b[1],b[2]+.55,O));
+  // 색
+  if(far)fillPath(far,L.earFar);
+  fillPath(Hd,L.col); fillPath(Sn,L.col);
+  bumps.forEach(b=>circ(b[0],b[1],b[2],L.col));
+  ctx.save(); const C=new Path2D(); C.addPath(Hd); C.addPath(Sn); ctx.clip(C);
+  if(M.cheeks)ell(hx+2.4,hy+3.2,4.8,2.9,L.col2);                                    // 볼과 턱
+  ell(hx+4.3,hy+2.1,2.9,2,M.cheeks||M.chest?L.col2:L.belly);                         // 주둥이
+  if(M.mask)ell(hx+4.6,hy+1.3,3.3,2.7,L.dark);                                      // 짙은 주둥이
+  if(M.eyePatch)fillPath(blobPath(hx+1.2,hy-1.4,2.7,L.spots[0].k),L.spotCol);       // 눈가의 얼룩
+  if(M.blaze){ctx.fillStyle=L.col2; ctx.beginPath(); ctx.moveTo(hx+1,hy-5.2); ctx.quadraticCurveTo(hx+2.4,hy-1.6,hx+1.9,hy+.8);
+    ctx.lineTo(hx+7,hy+.6); ctx.quadraticCurveTo(hx+3.8,hy-2,hx+2.7,hy-5.2); ctx.fill()}
   ctx.restore();
-  if(d.alert>0){circ(d.x,d.y-25,4.4,'#fff8ef'); rr(d.x-.9,d.y-28,1.8,4.2,.9,'#e8565b'); circ(d.x,d.y-22.4,.95,'#e8565b')}
+  if(beard)fillPath(beard,M.mask?L.dark:L.col2);
+  fillPath(near,up&&!L.darkEar?L.col:L.earCol); edge(near,O,.4);
+  if(L.ear==='up'){ctx.fillStyle='#f3b9a6'; ctx.beginPath(); ctx.moveTo(hx-3.3,hy-3.6); ctx.quadraticCurveTo(hx-3.5,hy-6.6,hx-2.3,hy-7.6); ctx.quadraticCurveTo(hx-1.2,hy-6,hx-1,hy-4.2); ctx.fill()}
+  if(L.ear==='half'){const F=new Path2D(); F.moveTo(hx-3,hy-7.2); F.lineTo(hx-.3,hy-5.8); F.lineTo(hx+1.3,hy-4.4); F.quadraticCurveTo(hx-1.4,hy-4.6,hx-3,hy-7.2);
+    fillPath(F,L.darkEar?tint(L.dark,.12):tint(L.col,-.2)); edge(F,O,.4)}                // 접힌 귀 끝
+  if(L.fur==='curly'){circ(hx-4,hy+2.2,2.5,O); circ(hx-4,hy+2.2,2,L.earCol)}            // 귀 끝의 방울
+  if(L.fur==='long')ell(hx+.2,hy-3.6,3.6,1.9,L.col2);                                   // 앞머리
+  if(L.fur==='wiry')ell(hx+1.9,hy-2.8,1.7,.8,L.col2,-.35);                              // 눈썹 털
+  if(L.darkFace)circ(hx+1.5,hy-.9,1.4,'#b07a44');                                       // 짙은 털에서는 눈동자 테두리를 밝게
+  circ(hx+1.5,hy-.9,L.darkFace?.95:1.1,'#1f1512'); circ(hx+1.9,hy-1.3,.4,'#ffffff');    // 눈
+  if(M.brows)circ(hx+1.8,hy-3,.62,L.col2);
+  ell(hx+6.6,hy+.8,1.1,.9,'#2b1d1a'); circ(hx+6.3,hy+.5,.26,'rgba(255,255,255,.6)');    // 코
+  ctx.strokeStyle=L.darkFace||M.mask?'#9a8478':'#5a3a2a'; ctx.lineWidth=.5; ctx.lineCap='round';   // 입
+  ctx.beginPath(); ctx.moveTo(hx+6.2,hy+1.8); ctx.quadraticCurveTo(hx+5.2,hy+3.5,hx+3.2,hy+3); ctx.stroke();
+  if(happy)ell(hx+4.9,hy+3.8,.9,1.15,'#ff8fa3');                                        // 혀
+  if(!L.darkFace)ell(hx+.2,hy+1.7,1.25,.72,'rgba(255,130,140,.4)');
+}
+function dogTail(L,x,y,wag){   // x,y = 꼬리가 붙는 자리
+  const O=L.line;
+  ctx.save(); ctx.translate(x,y); ctx.rotate(wag*.55); ctx.lineCap='round';
+  if(L.tail==='curl'){
+    for(const [w,c] of [[3.7,O],[2.6,L.col]]){ctx.strokeStyle=c; ctx.lineWidth=w; ctx.beginPath(); ctx.arc(-.6,-2.5,2.2,Math.PI*.55,Math.PI*2.05); ctx.stroke()}
+    if(L.marks.chest){ctx.strokeStyle=L.col2; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(-.6,-2.5,1.6,Math.PI*.8,Math.PI*1.9); ctx.stroke()}
+  }else if(L.tail==='stub'){circ(-.5,.3,2.2,O); circ(-.5,.3,1.65,L.col)}
+  else if(L.tail==='plume'){
+    const P=new Path2D(); P.moveTo(.8,.9); P.bezierCurveTo(-3.6,1.6,-7.6,-2.4,-5.6,-7.8); P.bezierCurveTo(-3.6,-6.2,-.6,-4,1,-1.2); P.closePath();
+    edge(P,O,1.1); fillPath(P,L.col); ctx.save(); ctx.clip(P); ell(-5.2,-1.6,2.2,4.6,L.marks.chest?L.col2:L.belly,-.5); ctx.restore();
+  }else{
+    for(const [w,c] of [[2.9,O],[1.9,L.col]]){ctx.strokeStyle=c; ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(.4,.4); ctx.quadraticCurveTo(-3.6,-.6,-4.6,-5.4); ctx.stroke()}
+    if(L.tail==='pom'){circ(-4.7,-6.2,2.5,O); circ(-4.7,-6.2,1.95,L.col)}
+    else if(L.marks.tip)circ(-4.55,-5.3,.95,L.col2);
+  }
+  ctx.restore();
+}
+function dogLeg(L,x,top,swing,c,sock){
+  const fx=x+swing, O=L.line;
+  line(x,top,fx,-1.3,3.6,O); ell(fx+.5,-.95,2.25,1.55,O);
+  line(x,top,fx,-1.3,2.5,c);
+  if(sock)line(x+swing*.55,top+(-1.3-top)*.55,fx,-1.3,2.5,L.col2);
+  ell(fx+.5,-.95,1.7,1.05,sock?L.col2:c);
+}
+function drawDog(d,t,ribbon){
+  const L=d.look, M=L.marks, O=L.line, f=d.dir>=0?1:-1, s=L.size*DOG_SCALE, bl=L.body, ll=3.2*L.leg;
+  const by=-(ll+3), back=-6.4*bl, front=5.2*bl, top=by-3.8, bot=by+3.3, hx=front+1.6, hy=by-5.4;
+  const mv=d.moving, ph=t*14, sw=mv?Math.sin(ph)*1.9:0, bob=mv?Math.abs(Math.sin(ph))*.8:Math.sin(t*3)*.25, wag=Math.sin(t*(mv?18:9));
+  if(d.swim){   // 헤엄칠 때는 머리만 물 위로 나온다
+    const k=(t*1.4)%1;
+    ctx.strokeStyle='rgba(255,255,255,.75)'; ctx.lineWidth=.9; ctx.globalAlpha=1-k;
+    ctx.beginPath(); ctx.ellipse(d.x,d.y-2,7+k*7,2.6+k*2.4,0,0,7); ctx.stroke(); ctx.globalAlpha=1;
+    ctx.save(); ctx.translate(d.x-f*(hx*s-2),d.y-7-hy*s+Math.sin(t*5)*.5); ctx.scale(f*s,s); dogHead(L,hx,hy,true); ctx.restore();
+    ell(d.x+f*2,d.y-1.4,8*s,2.2,'#5fbde6');
+    return;
+  }
+  shadow(d.x,d.y,7.6*s*bl,2.3*s);
+  ctx.save(); ctx.translate(d.x,d.y-bob); ctx.scale(f*s,s);
+  // 몸: 가슴이 깊고 허리가 살짝 들어간 모양
+  const B=new Path2D();
+  B.moveTo(back+2,top+.6);
+  B.bezierCurveTo(back/2,top-.6,front-3,top-.9,front,top+.4);
+  B.bezierCurveTo(front+2.3,top+1.6,front+2.3,bot-1.2,front-.4,bot);
+  B.bezierCurveTo(front-3.5,bot+.5,back+4,bot-.9,back+1.6,bot-.2);
+  B.bezierCurveTo(back-1.3,bot-.6,back-1.5,top+1.8,back+2,top+.6);
+  const N=new Path2D();   // 목
+  N.moveTo(front-3,top+.3); N.lineTo(hx-3.4,hy+1); N.lineTo(hx+1.8,hy+3.8); N.lineTo(front+1.9,by+.8); N.closePath();
+  const bumps=[];         // 털 가장자리: [x, y, 반지름, 가슴 쪽인지]
+  if(L.fur==='curly'){
+    for(let x=back+1.4;x<front;x+=1.9)bumps.push([x,top+.5,1.65]);
+    bumps.push([back+.2,by-.6,1.65],[back+.2,by+1.4,1.65],[front+1.6,by-.4,1.65,1],[front+1.4,by+1.6,1.65,1]);
+  }
+  if(L.fur==='wiry'){let i=0; for(let x=back+1;x<front;x+=1.5)bumps.push([x,top+.75-(i++%2)*.5,1.05])}
+  if(L.fur==='fluffy')bumps.push([front+1.9,by-1.3,1.9,1],[front+2,by+.9,1.9,1],[front+1,by+2.6,1.7,1],[back-.3,by-.3,1.9],[back,by+1.7,1.8]);
+  let skirt=null;         // 긴 털: 바닥 가까이 늘어지는 털
+  if(L.fur==='long'){
+    skirt=new Path2D(); const x0=back+.2, x1=front+.6, n=5, w=(x1-x0)/n;
+    skirt.moveTo(x0,by-1.4); skirt.lineTo(x1,by-1.4); skirt.lineTo(x1,-2.4);
+    for(let i=0;i<n;i++)skirt.quadraticCurveTo(x1-w*(i+.5),.2,x1-w*(i+1),-2.4);
+    skirt.closePath();
+  }
+  // 윤곽선
+  edge(B,O,1.1); edge(N,O,1.1); bumps.forEach(b=>circ(b[0],b[1],b[2]+.55,O)); if(skirt)edge(skirt,O,1.1);
+  // 꼬리, 뒤쪽 다리
+  dogTail(L,back+1.4,top+1.8,wag);
+  dogLeg(L,back+4.3,by+1.4,sw,L.shade,M.socks); dogLeg(L,front-3.3,by+1.4,-sw,L.shade,M.socks);
+  // 몸 색과 무늬
+  fillPath(B,L.col); fillPath(N,L.col); bumps.forEach(b=>circ(b[0],b[1],b[2],b[3]&&M.chest?L.col2:L.col));
+  ctx.save(); ctx.clip(B);
+  if(M.chest){ell(front-.5,bot+.4,6.2*bl,3,L.col2); ell(front+1.3,by+.6,2.7,3.9,L.col2)}
+  else ell(.4,bot+.7,5.2*bl,2.3,L.belly);
+  if(M.saddle){ctx.fillStyle=L.dark; ctx.beginPath(); ctx.moveTo(back-2,top-2); ctx.lineTo(front-2.8,top-2);
+    ctx.bezierCurveTo(front-2.2,by-.8,front-5,by+.9,0,by+.1); ctx.bezierCurveTo(back+3,by-.5,back+1,by+1.5,back-2,by+.9); ctx.closePath(); ctx.fill()}
+  if(L.spotCol)L.spots.forEach(p=>fillPath(blobPath(p.x*bl,by+p.y,p.r,p.k),L.spotCol));
+  const g=ctx.createLinearGradient(0,top,0,bot); g.addColorStop(.45,'rgba(60,30,10,0)'); g.addColorStop(1,'rgba(60,30,10,.16)');
+  ctx.fillStyle=g; ctx.fillRect(back-3,top-3,front-back+8,bot-top+6);                   // 아래쪽이 살짝 어두운 음영
+  if(L.fur==='curly'){ctx.strokeStyle=L.lite; ctx.lineWidth=.5; for(let x=back+2.4;x<front-.5;x+=2.6){ctx.beginPath(); ctx.arc(x,by-.6+((x*7)%3)*.7,1.1,Math.PI*1.1,Math.PI*1.9); ctx.stroke()}}
+  ctx.restore();
+  if(M.chest){ctx.save(); ctx.clip(N); ell(hx+.8,hy+4.8,3,3.6,L.col2); ctx.restore()}   // 가슴의 밝은 털이 목까지 이어진다
+  // 앞쪽 다리
+  dogLeg(L,back+2.7,by+1.4,-sw,L.col,M.socks); dogLeg(L,front-1.7,by+1.4,sw,L.col,M.socks);
+  if(skirt){fillPath(skirt,L.col); ctx.strokeStyle=L.shade; ctx.lineWidth=.4; for(let x=back+2;x<front;x+=2.3){ctx.beginPath(); ctx.moveTo(x,by+.5); ctx.lineTo(x-.3,-2.2); ctx.stroke()}}
+  if(ribbon){line(hx-3,hy+1.6,hx+.6,hy+4,1.6,ribbon); ell(hx-3.6,hy+3.6,1.9,1.2,ribbon,.7); ell(hx-1.6,hy+5.2,1.9,1.2,ribbon,-.4); circ(hx-2.2,hy+3.8,1.15,ribbon)}
+  dogHead(L,hx,hy,mv);
+  ctx.restore();
+  const topY=d.y+(hy-10)*s;
+  if(d.alert>0){circ(d.x,topY-3,4.4,'#fff8ef'); rr(d.x-.9,topY-6,1.8,4.2,.9,'#e8565b'); circ(d.x,topY-.4,.95,'#e8565b')}   // 느낌표
+  else if(d.sit>0){rr(d.x-6,topY-6,12,6,3,'#fff8ef'); for(let i=-1;i<=1;i++)circ(d.x+i*3,topY-3,.9,'#7a5a4e')}            // 버티는 중
+}
+/* 강아지 한 마리를 작은 캔버스에 그린다 (고르기 칸, 정보 화면, 사진으로 만들기 미리보기) */
+function drawDogOn(c,dna,k){
+  const main=ctx, d=dogFrom(dna); ctx=c.getContext('2d');
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,c.width,c.height);
+  k=k||c.width/50; ctx.setTransform(k,0,0,k,c.width/2-2*k,c.height-4*k);
+  drawDog({x:0,y:0,dir:1,moving:false,look:d.look,alert:0},0,null); ctx=main;
+}
+/* 확인용: 보호소에서 나올 만한 아이들을 한 화면에 늘어놓는다. 콘솔에서 __beanpawVillage.gallery() 로 연다. 누르면 닫힌다. */
+function dogGallery(){
+  const c=document.createElement('canvas'), main=ctx;
+  c.width=960; c.height=570; c.style.cssText='position:fixed;left:0;top:0;z-index:99;background:#9bdc82;max-width:100%';
+  c.onclick=()=>c.remove(); document.body.appendChild(c); ctx=c.getContext('2d');
+  for(let i=0;i<16;i++){
+    const d=dogFrom(randomDna());
+    ctx.setTransform(4.2,0,0,4.2,105+(i%4)*240,112+Math.floor(i/4)*140);
+    drawDog({x:0,y:0,dir:1,moving:false,look:d.look,alert:0},i,null);
+    ctx.font='600 3.4px sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#4a3027'; ctx.fillText(describeDog(d.dna),0,5.5);
+  }
+  ctx=main;
 }
 function drawItem(it,t){
   const b=Math.sin(t*3+it.x)*1.1, y=it.y-5-b;
@@ -735,6 +1029,184 @@ function drawVillage(t){
   const sun=ctx.createLinearGradient(0,0,0,cv.height); sun.addColorStop(0,'rgba(255,236,190,.16)'); sun.addColorStop(.5,'rgba(255,236,190,0)');
   ctx.fillStyle=sun; ctx.fillRect(0,0,cv.width,cv.height);
 }
+
+/* ================= 파트너 강아지: 성향에 따른 행동 ================= */
+const has=id=>dog.traits.some(t=>t.id===id);
+function setMyDog(dna){
+  Object.assign(dog,dogFrom(dna));
+  dog.swimT=0; dog.swim=false; dog.sit=0; dog.sitCd=null; if(dog.sniff)dog.sniff=null;
+}
+const tileAt=e=>at(Math.floor(e.x/T),Math.floor((e.y-3)/T));
+function nearWater(e,r){   // 가까운 연못 안쪽 칸 (가장자리 말고)
+  const cx=Math.floor(e.x/T), cy=Math.floor(e.y/T); let best=null, bd=1e9;
+  for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){
+    if(at(x,y)!==WATER||at(x+1,y)!==WATER||at(x-1,y)!==WATER||at(x,y+1)!==WATER||at(x,y-1)!==WATER)continue;
+    const p={x:x*T+8,y:y*T+11}, d=dist(p,e); if(d<bd){bd=d;best=p}
+  }
+  return best;
+}
+function dropSniff(){hidden.splice(hidden.indexOf(dog.sniff),1); hidden.push(freeSpot()); dog.sniff=null}
+function updateDog(dt){
+  dog.alert=Math.max(0,dog.alert-dt); dog.sit=Math.max(0,(dog.sit||0)-dt); dog.swimCd=Math.max(0,(dog.swimCd||0)-dt);
+  // 물놀이 좋아함: 물가에 가면 뛰어든다
+  if(has('water')&&!dog.sniff&&!dog.swimT&&dog.swimCd<=0){
+    const w=nearWater(dog,4);
+    if(w){dog.swimT=6; dog.goal=w; dog.alert=1; dog.sit=0; toast('물이다! 첨벙 뛰어들어요')}
+  }
+  if(dog.swimT){
+    dog.swimT-=dt;
+    if(dist(dog.goal,dog)<5){   // 연못 안을 이리저리 헤엄친다
+      const w=nearWater({x:dog.goal.x+(Math.random()-.5)*60,y:dog.goal.y+(Math.random()-.5)*40},2); if(w)dog.goal=w;
+    }
+    if(dog.swimT<=0){dog.swimT=0; dog.swimCd=30; dog.goal=null; hearts.push({x:dog.x,y:dog.y-14,t:0}); toast('신나게 헤엄쳤어요!')}
+  }
+  // 마이웨이: 가끔 앉아서 버틴다
+  if(has('stubborn')&&!dog.swimT&&!dog.sniff){
+    dog.sitCd=(dog.sitCd==null?12:dog.sitCd)-dt;
+    if(dog.sitCd<=0){dog.sit=2.4; dog.sitCd=16+Math.random()*10}
+  }
+  // 숨은 보물 냄새: 후각 능력치가 높을수록, 킁킁 탐지가 있으면 더 멀리서 맡는다
+  if(!dog.sniff&&!dog.swimT){
+    const R=28+dog.stats.nose*3+(has('nose')?18:0), h=hidden.find(h=>dist(h,dog)<R);
+    if(h){dog.sniff=h; dog.alert=1; dog.sit=0}
+  }
+  const goal=dog.swimT?dog.goal:(dog.sniff||player), gd=dist(goal,dog);
+  const stay=goal===player?(has('guard')?11:18):1;   // 든든한 경호: 더 바짝 붙는다
+  dog.moving=false;
+  if(dog.sniff&&gd<4){
+    items.push({x:dog.sniff.x,y:dog.sniff.y,kind:'ball'}); dropSniff(); toast('킁킁! 뭔가 찾았어요');
+  }else if(gd>stay&&!(dog.sit>0&&goal===player)){
+    const sp=Math.min(dog.swimT?46:(dog.sniff?84:88),gd*4+6)*dt, dx=(goal.x-dog.x)/gd*sp, dy=(goal.y-dog.y)/gd*sp;
+    dog.moving=moveBy(dog,dx,dy,!!dog.swimT||tileAt(dog)===WATER);   // 헤엄치는 동안과 물에서 나올 때만 물을 지나간다
+    if(Math.abs(dx)>.05)dog.dir=dx>0?1:-1;
+    if(!dog.moving&&dog.sniff)dropSniff();
+    if(!dog.moving&&dog.swimT){dog.swimT=0; dog.swimCd=10; dog.goal=null}
+  }
+  dog.swim=tileAt(dog)===WATER;
+  // 땅파기: 걷다 보면 간식을 파낸다
+  if(has('dig')&&dog.moving&&!dog.swim){
+    dog.digT=(dog.digT||0)+dt;
+    if(dog.digT>14){dog.digT=0; dog.alert=.8; S.treats+=1; hud(); toast('땅에서 간식을 파냈어요! 간식 +1')}
+  }
+  if(dist(dog,player)>120&&!dog.swimT){dog.x=player.x-8*player.dir; dog.y=player.y; dog.sniff=null; dog.swim=false}   // 너무 멀어지면 곁으로
+}
+
+/* ---------- 고르기 줄(글자 단추 / 색 고르기)을 만드는 공통 함수 ---------- */
+function optionRows(box,rows,obj,onChange){
+  box.textContent='';
+  rows.forEach(([title,key,opts])=>{
+    const row=document.createElement('div'), h=document.createElement('h3'), list=document.createElement('div');
+    row.className='wrow'; list.className='wopts'; h.textContent=title; row.append(h,list);
+    if(!opts){   // 색 고르기
+      const inp=document.createElement('input'); inp.type='color'; inp.value=obj[key]; inp.setAttribute('aria-label',title);
+      inp.oninput=()=>{obj[key]=inp.value; onChange()}; list.appendChild(inp);
+    }else opts.forEach(o=>{
+      const b=document.createElement('button'); b.className='chip'+(obj[key]===o[0]?' on':''); b.textContent=o[1];
+      b.onclick=()=>{obj[key]=o[0]; optionRows(box,rows,obj,onChange); onChange()}; list.appendChild(b);
+    });
+    box.appendChild(row);
+  });
+}
+const sheet=(id,on)=>{$(id).classList.toggle('on',on); modalOpen=on};
+function adoptDog(dna,name){
+  dna.name=(name||'').trim().slice(0,8)||pick(DOG_NAMES);
+  setMyDog(dna); dogChosen=true; save(); netProfile(); toast(dog.dna.name+'와(과) 가족이 됐어요!');
+}
+
+/* ---------- 파트너 정보 화면 ---------- */
+function barRow(label,ratio,text){
+  const row=document.createElement('div'), a=document.createElement('span'), track=document.createElement('i'), fill=document.createElement('b'), c=document.createElement('span');
+  row.className='bar'; a.textContent=label; c.textContent=text; fill.style.width=Math.round(ratio*100)+'%'; track.appendChild(fill); row.append(a,track,c);
+  return row;
+}
+function buildDogInfo(){
+  const d=dog.dna;
+  $('dTitle').textContent=d.name||'이름 없는 아이';
+  $('dSub').textContent=`${d.sex} · ${d.age}살 추정 · ${describeDog(d)}`;
+  const body=$('dBody'); body.textContent='';
+  const head=t=>{const h=document.createElement('h3'); h.textContent=t; body.appendChild(h)};
+  head('성향');
+  dog.traits.forEach(t=>{const p=document.createElement('div'), b=document.createElement('b'); p.className='trait'; b.textContent=t.name; p.append(b,t.desc); body.appendChild(p)});
+  head('능력치'); STATS.forEach(([k,n])=>body.appendChild(barRow(n,dog.stats[k]/10,dog.stats[k]+'/10')));
+  drawDogOn($('dcv'),d);
+}
+$('dogBtn').onclick=()=>{buildDogInfo(); sheet('dogInfo',true)};
+$('dClose').onclick=()=>sheet('dogInfo',false);
+$('dShelter').onclick=()=>{sheet('dogInfo',false); openAdopt(false)};
+$('dPhoto').onclick=()=>{sheet('dogInfo',false); openPhoto(false)};
+
+/* ---------- 보호소: 4~8마리 중 한 아이를 고른다 ---------- */
+let adoptList=[], adoptPick=-1, mustChoose=false;
+function buildAdopt(){
+  const grid=$('aGrid'); grid.textContent='';
+  adoptList.forEach((d,i)=>{
+    const el=document.createElement('button'), c=document.createElement('canvas'), b=document.createElement('b'), sp=document.createElement('span');
+    el.className='dcard'+(i===adoptPick?' on':''); c.width=210; c.height=150;
+    b.textContent=`${d.sex} · ${d.age}살 추정`; sp.textContent=d.traits.map(t=>TRAITS[t][0]).join(' · ');
+    el.append(c,b,sp); el.onclick=()=>{adoptPick=i; buildAdopt()}; grid.appendChild(el); drawDogOn(c,d);
+  });
+  $('aOk').disabled=adoptPick<0;
+}
+function newAdoptList(){adoptList=Array.from({length:4+Math.floor(Math.random()*5)},()=>randomDna()); adoptPick=-1; buildAdopt()}
+function openAdopt(first){
+  mustChoose=!!first; $('aClose').style.display=first?'none':''; $('aName').value='';
+  $('aText').textContent=first?'함께할 아이를 골라 주세요. 오늘 보호소에서 만날 수 있는 아이들이에요.':'오늘 보호소에서 만날 수 있는 아이들이에요. 고르면 지금 파트너와 바뀌어요.';
+  newAdoptList(); sheet('adopt',true);
+}
+$('aMore').onclick=newAdoptList;
+$('aClose').onclick=()=>sheet('adopt',false);
+$('aPhoto').onclick=()=>{sheet('adopt',false); openPhoto(mustChoose)};
+$('aOk').onclick=()=>{if(adoptPick<0)return; sheet('adopt',false); adoptDog(adoptList[adoptPick],$('aName').value)};
+
+/* ---------- 사진으로 내 강아지 만들기 ----------
+   사진은 이 기기 안에서 털색을 뽑는 데만 쓰고 어디에도 보내지 않는다.
+   귀·꼬리·무늬를 사진에서 알아내려면 서버의 AI가 필요해서, 지금은 사용자가 직접 맞춘다. */
+let photoDna=null, photoFirst=false;
+const PHOTO_ROWS=[['털색','c1'],['밝은 털 (배·가슴)','c2'],['무늬 색','c3'],['무늬','mark',MARKS],['귀','ear',EARS],['꼬리','tail',TAILS],['털','fur',FURS],
+  ['크기','size',SIZES],['흰 발','socks',[[0,'없음'],[1,'있음']]]];
+function coatFromImage(img){   // 사진 가운데에서 가장 많은 색과 그다음으로 많은 색을 찾는다
+  const n=48, c=document.createElement('canvas'), x=c.getContext('2d'), w=img.naturalWidth, h=img.naturalHeight, s=Math.min(w,h)*.7;
+  c.width=c.height=n; x.drawImage(img,(w-s)/2,(h-s)/2,s,s,0,0,n,n);
+  const px=x.getImageData(0,0,n,n).data, groups=[];
+  for(let y=0;y<n;y++)for(let u=0;u<n;u++){
+    const i=(y*n+u)*4, r=px[i], g=px[i+1], b=px[i+2];
+    if((g>r+18&&g>=b)||(b>r+18&&b>g))continue;                        // 풀밭이나 하늘처럼 초록·파랑이 강한 곳은 뺀다
+    const wt=1.5-Math.hypot(u-n/2,y-n/2)/(n*.7);                       // 가운데일수록 크게 친다
+    let q=groups.find(q=>Math.abs(q[0]-r)+Math.abs(q[1]-g)+Math.abs(q[2]-b)<75);
+    if(!q){q=[r,g,b,0]; groups.push(q)}
+    const t=q[3]+wt; q[0]=(q[0]*q[3]+r*wt)/t; q[1]=(q[1]*q[3]+g*wt)/t; q[2]=(q[2]*q[3]+b*wt)/t; q[3]=t;
+  }
+  groups.sort((a,b)=>b[3]-a[3]);
+  if(!groups.length)return null;
+  const second=groups[1]&&groups[1][3]>groups[0][3]*.18?rgbHex(groups[1]):null;
+  return {main:rgbHex(groups[0]),second};
+}
+function refreshPhoto(){drawDogOn($('pcv'),photoDna)}
+function openPhoto(first){
+  photoFirst=!!first; photoDna=randomDna(); photoDna.mark='none'; photoDna.socks=0; photoDna.blaze=0; photoDna.tip=0; photoDna.darkEar=0; photoDna.size=1;
+  $('pName').value=''; $('pShot').style.backgroundImage=''; $('pShot').firstElementChild.style.display=''; $('pFile').value='';
+  optionRows($('pRows'),PHOTO_ROWS,photoDna,refreshPhoto); refreshPhoto(); sheet('photoDog',true);
+}
+$('pFile').onchange=e=>{
+  const file=e.target.files&&e.target.files[0]; if(!file)return;
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{
+    const coat=coatFromImage(img);
+    if(coat){
+      photoDna.c1=coat.main; photoDna.c2=lum(coat.main)>640?WHITE:blend([[coat.main,.45],[WHITE,.55]]);
+      if(coat.second){   // 둘째 색이 더 밝으면 가슴 털로, 더 어두우면 무늬 색으로 쓴다
+        if(lum(coat.second)>lum(coat.main)+60){photoDna.c2=coat.second; photoDna.mark='chest'}
+        else if(lum(coat.second)<lum(coat.main)-60){photoDna.c3=coat.second; photoDna.mark='patch'}
+      }
+    }
+    $('pShot').style.backgroundImage=`url("${url}")`; $('pShot').firstElementChild.style.display='none';
+    optionRows($('pRows'),PHOTO_ROWS,photoDna,refreshPhoto); refreshPhoto();
+  };
+  img.onerror=()=>toast('사진을 읽지 못했어요');
+  img.src=url;
+};
+$('pCancel').onclick=()=>{sheet('photoDog',false); if(photoFirst)openAdopt(true)};
+$('pOk').onclick=()=>{sheet('photoDog',false); adoptDog(photoDna,$('pName').value)};
 
 /* ================= 옷장: 아바타 꾸미기 ================= */
 const WARD=[
@@ -787,9 +1259,9 @@ function netUrl(){
   if(location.protocol==='http:'||location.protocol==='https:')return (location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws';
   return null;   // 파일을 직접 연 경우
 }
-const myProfile=()=>({name:S.name,look:S.look,ribbon:S.ribbon,dogCol:dog.col,dogCol2:dog.col2});
+const myProfile=()=>({name:S.name,look:S.look,ribbon:S.ribbon,dog:dog.dna});
 const myState=()=>({x:Math.round(player.x),y:Math.round(player.y),dir:player.dir,face:player.face,mv:player.moving,
-  dx:Math.round(dog.x),dy:Math.round(dog.y),dd:dog.dir,dm:dog.moving,sc:scene==='home'?'h':'v'});
+  dx:Math.round(dog.x),dy:Math.round(dog.y),dd:dog.dir,dm:dog.moving,ds:!!dog.swim,sc:scene==='home'?'h':'v'});
 function netSend(o){if(net.on)try{net.ws.send(JSON.stringify(o))}catch(e){}}
 function netProfile(){netSend({t:'look',...myProfile()})}
 function netStatus(){
@@ -800,7 +1272,7 @@ function netStatus(){
 }
 function addOther(p){
   others.set(p.id,{id:p.id,name:p.name,look:p.look,x:p.x,y:p.y,tx:p.x,ty:p.y,dir:p.dir,face:p.face,moving:p.mv,sc:p.sc,ph:Math.random()*6,
-    dog:{x:p.dx,y:p.dy,tx:p.dx,ty:p.dy,dir:p.dd,moving:p.dm,col:p.dogCol,col2:p.dogCol2,alert:0,ribbon:p.ribbon}});
+    dog:{...dogFrom(p.dog),x:p.dx,y:p.dy,tx:p.dx,ty:p.dy,dir:p.dd,moving:p.dm,swim:!!p.ds,alert:0,ribbon:p.ribbon}});
 }
 function netConnect(){
   const url=netUrl(); if(!url||!/^wss?:\/\//.test(url)){netStatus();return}
@@ -814,10 +1286,10 @@ function netConnect(){
     else if(m.t==='join'){addOther(m.p); toast(m.p.name+' 님이 마을에 왔어요')}
     else if(m.t==='leave'){if(o)toast(o.name+' 님이 나갔어요'); others.delete(m.id)}
     else if(m.t==='s'&&o){
-      o.tx=m.x; o.ty=m.y; o.dir=m.dir; o.face=m.face; o.moving=m.mv; o.dog.tx=m.dx; o.dog.ty=m.dy; o.dog.dir=m.dd; o.dog.moving=m.dm;
+      o.tx=m.x; o.ty=m.y; o.dir=m.dir; o.face=m.face; o.moving=m.mv; o.dog.tx=m.dx; o.dog.ty=m.dy; o.dog.dir=m.dd; o.dog.moving=m.dm; o.dog.swim=!!m.ds;
       if(o.sc!==m.sc){o.sc=m.sc; o.x=m.x; o.y=m.y; o.dog.x=m.dx; o.dog.y=m.dy}   // 집을 드나들 때는 미끄러지지 않고 바로 옮긴다
     }
-    else if(m.t==='look'&&o){o.name=m.name; o.look=m.look; o.dog.ribbon=m.ribbon; o.dog.col=m.dogCol; o.dog.col2=m.dogCol2; o.dog.shade=null}
+    else if(m.t==='look'&&o){o.name=m.name; o.look=m.look; o.dog.ribbon=m.ribbon; Object.assign(o.dog,dogFrom(m.dog))}
     else if(m.t==='emote'&&o&&o.sc==='v'){
       hearts.push({x:o.x,y:o.y-22,t:0});
       if(m.to===net.id){hearts.push({x:player.x,y:player.y-22,t:.15}); toast(o.name+' 님이 인사했어요!')}
@@ -965,8 +1437,8 @@ function frame(now){
   update(dt,now/1000); netTick(dt); draw(now/1000);
   requestAnimationFrame(frame);
 }
-hud(); netConnect(); requestAnimationFrame(frame);
-window.__beanpawVillage={S,player,dog,npcs,items,keys,H,enterHome,exitHome,others,net,get scene(){return scene},get decor(){return decor}};  // 확인용
+hud(); netConnect(); if(needAdopt)openAdopt(true); requestAnimationFrame(frame);
+window.__beanpawVillage={gallery:dogGallery,S,player,dog,npcs,items,keys,H,enterHome,exitHome,others,net,get scene(){return scene},get decor(){return decor}};  // 확인용
 }
 </script>
 </body>
