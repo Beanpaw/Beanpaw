@@ -46,8 +46,8 @@ h1{font-size:34px}h2{font-size:24px}h3{font-size:19px}
 .bar .t{height:14px;border-radius:9px;background:var(--line);overflow:hidden}
 .bar .t i{display:block;height:100%;border-radius:9px;transition:width .4s}
 .bar b{font-weight:400;text-align:right;font-variant-numeric:tabular-nums}
-.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 16px}
-.acts .btn{padding:10px 4px;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.acts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 12px}
+.acts .btn{padding:8px 2px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px}
 .acts .btn span{font-size:24px}
 nav.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:440px;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:2px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
 nav.tabs[hidden]{display:none}
@@ -170,17 +170,18 @@ function dogGrid(d,o){
   if(pup){bl=Math.round(bl*.78);ll=Math.max(2,ll-1)}
   const main=d.main,sub=sen?'#e6e6e6':d.sub,pat=d.patC,earC=d.pat==='none'?shade(main,-.18):pat;
   const f=o.frame||0,pose=o.pose||'stand',cx=15,cy=18,ry0=pup?3.9:4.3,foot=cy+3+ll;
+  const SIT=pose==='sit'||pose==='paw'||pose==='beg';   // 손·두 발로 서기는 앉은 자세에서 앞발만 달라요
   const pell=(cx2,cy2,rx2,ry2,c)=>{for(let y=Math.floor(cy2-ry2);y<=Math.ceil(cy2+ry2);y++)for(let x=Math.floor(cx2-rx2);x<=Math.ceil(cx2+rx2);x++){const a=(x-cx2)/rx2,b=(y-cy2)/ry2;if(a*a+b*b<=1&&g[y]&&g[y][x]===main)g[y][x]=c}};
   let bcx=cx,bcy=cy,rx=bl/2,ry=ry0;
-  if(pose==='sit'){rx=3;ry=5.5;bcx=cx+3;bcy=cy-.5}
+  if(SIT){rx=3;ry=5.5;bcx=cx+3;bcy=cy-.5}
   if(pose==='lie'){bcy=foot-3;ry=Math.max(3,ry0-1)}
   // 머리는 몸에 비해 작게(아기 때는 조금 더 크게)
-  const hrx=pup?6.1:5.4,hry=pup?5.7:5,hx=Math.min(30,pose==='sit'?bcx+3.2:bcx+rx+(pup?2.8:2.4));
-  let hy=pose==='lie'?foot-6:pose==='sit'?cy-8:cy-6.5;if(o.sniff)hy+=2;
+  const hrx=pup?6.1:5.4,hry=pup?5.7:5,hx=Math.min(30,SIT?bcx+3.2:bcx+rx+(pup?2.8:2.4));
+  let hy=pose==='lie'?foot-6:SIT?cy-8:cy-6.5;if(o.sniff)hy+=2;
   // 꼬리
   // 가늘고 짧은 꼬리가 시간에 따라 살랑살랑(왼-가운데-오른-가운데). 기분 좋으면 빨리, 누워 있으면 천천히 흔들어요.
   const tNow=o.t!=null?o.t:performance.now(),wp=[-1,0,1,0][Math.floor(tNow/(pose==='lie'?320:o.happy?90:160))%4];
-  const tb=pose==='sit'?[bcx-3.5,foot-1.5]:pose==='lie'?[bcx-rx+.8,bcy+.5]:[bcx-rx+.8,bcy-1.6];
+  const tb=SIT?[bcx-3.5,foot-1.5]:pose==='lie'?[bcx-rx+.8,bcy+.5]:[bcx-rx+.8,bcy-1.6];
   // 두 칸 굵기의 뭉툭하고 둥근 꼬리. 풍성한 꼬리는 끝이 조금 통통, 말린 꼬리는 작은 롤빵 모양.
   const T=(dx,dy,c=main)=>set(tb[0]+dx,tb[1]+dy,c);
   if(d.tail==='curl'&&pose!=='lie'){T(-1,-1);T(-.5,-1);const bx=Math.round(tb[0]-1.5)+wp,by=Math.round(tb[1]-3);
@@ -195,15 +196,15 @@ function dogGrid(d,o){
     const leg=(x,c,pc)=>{rect(Math.round(x),top,2,foot-top,c);rect(Math.round(x),foot,2,1,pc)};
     leg(xb+1.6-w,far,farP);leg(xf+1.6+w,far,farP);leg(xb+w,main,sub);leg(xf-w,main,sub)}
   // 앉은 자세: 등을 곧게 세우고, 엉덩이는 바닥에, 앞다리는 똑바로 내려요
-  if(pose==='sit'){const far=shade(main,-.17),st=Math.round(cy-4);
-    rect(Math.round(bcx+3.8),cy-1,2,foot-cy+1,far);rect(Math.round(bcx+3.8),foot,2,1,shade(sub,-.12));
+  if(SIT){const far=shade(main,-.17),st=Math.round(cy-4);
+    if(pose==='beg'){rect(Math.round(bcx+3.5),cy-3,3,2,far)}else{rect(Math.round(bcx+3.8),cy-1,2,foot-cy+1,far);rect(Math.round(bcx+3.8),foot,2,1,shade(sub,-.12))}
     ell(bcx-2.2,foot-2,3.2,2.4,main);rect(Math.round(bcx-5),foot,4,1,sub);
     rect(Math.round(bcx-3),st,6,foot-st,main);ell(bcx,st,3,1.6,main);
-    rect(Math.round(bcx+2),cy-1,2,foot-cy+1,main);rect(Math.round(bcx+2),foot,2,1,sub)}
+    if(pose==='paw'){rect(Math.round(bcx+2.5),cy-1,4,2,main);rect(Math.round(bcx+6.5),cy-1,1,2,sub)}else if(pose==='beg'){rect(Math.round(bcx+2),cy-2,3,2,main);rect(Math.round(bcx+5),cy-2,1,2,sub)}else{rect(Math.round(bcx+2),cy-1,2,foot-cy+1,main);rect(Math.round(bcx+2),foot,2,1,sub)}}
   if(pose==='lie'){ell(bcx-rx+2.5,foot-1,2.4,1.4,main);rect(Math.round(bcx+rx-2),foot-1,5,2,main);rect(Math.round(bcx+rx+3),foot-1,1,2,sub)}
   // 몸
-  if(pose!=='sit')ell(bcx,bcy,rx,ry,main);
-  if(pose==='sit')pell(bcx+1.2,bcy+1,1.6,3.2,sub);else pell(bcx+.5,bcy+(pose==='lie'?1.8:2.4),rx-1.6,pose==='lie'?1.1:1.8,sub);
+  if(!SIT)ell(bcx,bcy,rx,ry,main);
+  if(SIT)pell(bcx+1.2,bcy+1,1.6,3.2,sub);else pell(bcx+.5,bcy+(pose==='lie'?1.8:2.4),rx-1.6,pose==='lie'?1.1:1.8,sub);
   if(d.pat==='saddle')pell(bcx-1,bcy-ry+2.2,rx-1.6,2.2,pat);
   if(d.pat==='spots'){pell(bcx-2,bcy-1,2,1.5,pat);pell(bcx+3,bcy+.5,1.4,1.2,pat);pell(bcx-rx+2,bcy+1,1,1,pat)}
   // 목줄(레벨 등급 색)
@@ -227,6 +228,9 @@ function dogGrid(d,o){
   if(o.blink)rect(ex,ey+1,2,1,ec);else{rect(ex,ey,2,2,ec);set(ex,ey,'#ffffff')}
   if(o.happy){set(ex,ey+1,ec);}
   set(hx,hy+2.5,'#ffb3b3');set(hx+1,hy+2.5,'#ffb3b3');
+  // 진화 장식: 1단계 꽃 화관, 2단계 황금 왕관
+  if(o.evo>=2){const y0=Math.round(hy-hry)-1,x0=Math.round(hx-3);rect(x0,y0,7,2,'#f2b705');[0,3,6].forEach(i=>{set(x0+i,y0-1,'#f2b705');set(x0+i,y0-2,'#ffd84a')});set(x0+3,y0,'#e8565b');set(x0+1,y0+1,'#5b8def');set(x0+5,y0+1,'#5cc6a8')}
+  else if(o.evo>=1){const y0=Math.round(hy-hry),x0=Math.round(hx-4);for(let i=0;i<9;i++)set(x0+i,y0-(i%2),['#ff8fb1','#ffd84a','#ffffff'][i%3])}
   // 외곽선
   const out='#4a3027';const G=g.map(r=>r.slice());
   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(!g[y][x]){if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>g[y+b]&&g[y+b][x+a]))G[y][x]=out}
@@ -235,7 +239,11 @@ function dogGrid(d,o){
 function drawDog(cv,d,o={}){
   const s=o.s||6;if(cv.width!==GW*s){cv.width=GW*s;cv.height=GH*s}
   const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);
-  const g=d.custom||dogGrid(d,o),yo=d.custom&&o.frame?-1:0;
+  const evo=o.evo!=null?o.evo:(typeof S!=='undefined'&&S&&d===S.dog?S.evo||0:0),belly=o.pose==='belly';
+  let g=d.custom||dogGrid(d,{...o,evo,pose:belly?'lie':o.pose});const yo=d.custom&&o.frame?-1:0;
+  // 발라당: 누운 모습을 위아래로 뒤집고 바닥에 붙여요
+  if(belly&&!d.custom){const fl=g.slice().reverse();let mx=0;fl.forEach((r,y)=>{if(r.some(v=>v))mx=y});const sh=26-mx;g=Array.from({length:GH},(_,y)=>fl[y-sh]||Array(GW).fill(null))}
+  cv.style.filter=evo>=2?'drop-shadow(0 0 5px #ffd84a)':evo>=1?'drop-shadow(0 0 4px #ff9fd0)':'';
   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const v=g[y][x];if(v){c.fillStyle=v;c.fillRect((o.flip?GW-1-x:x)*s,(y+yo)*s,s,s)}}
 }
 
@@ -245,6 +253,8 @@ try{S=JSON.parse(localStorage.getItem('beanpaw-demo')||'null')}catch(e){}
 const save=()=>{try{localStorage.setItem('beanpaw-demo',JSON.stringify(S))}catch(e){}};
 function newState(dog){return{dog,st:{hunger:80,joy:80,clean:80,energy:90,hp:100},lv:1,xp:0,coins:50,manner:0,inv:[],album:[],injuredUntil:0,stepsToday:0,stepsDay:today(),choice1:null,last:Date.now()}}
 const today=()=>new Date().toDateString();
+// 예전 저장 데이터에도 새 항목을 채워 줘요
+function mig(){if(!S)return;const df={food:5,treats:3,train:{},evo:0,stones:0,mg:{},walkPts:0,lastEv:0};for(const k in df)if(S[k]==null)S[k]=df[k]}
 
 /* ---------- 나이: 현실 7일 = 1살 ---------- */
 const DAY_MS=7*86400000/365;
@@ -269,9 +279,11 @@ function addCoins(n){S.coins=Math.max(0,S.coins+n);save()}
 function tick(){if(!S)return;const now=Date.now(),dt=(now-S.last)/1000;S.last=now;
   const dec=dt/180,d=S.dog,mul={hunger:has(d,'먹보')?1.4:1,joy:(has(d,'활발한')?1.3:1)*(has(d,'애교쟁이')?1.2:1)*(has(d,'느긋한')?.8:1),clean:1,energy:.6*(has(d,'활발한')?1.2:1)*(has(d,'잠꾸러기')?1.3:1)*(has(d,'느긋한')?.7:1)};
   for(const k in mul)S.st[k]=clamp(S.st[k]-dec*mul[k],0,100);
-  S.st.hp=clamp(S.st.hp+dt/60,0,100);if(S.stepsDay!==today()){S.stepsDay=today();S.stepsToday=0}
+  S.st.hp=clamp(S.st.hp+dt/60*(S.evo>=2?2:1),0,100);if(S.stepsDay!==today()){S.stepsDay=today();S.stepsToday=0}
   save();if(cur==='home')updHome();
-  if(ageDays()>=365&&!S.choice1&&!modalOpen&&cur!=='create')oneYear()}
+  if(ageDays()>=365&&!S.choice1&&!modalOpen&&cur!=='create')oneYear();
+  // 집 돌발 상황(1분 넘게 지나면 가끔): 고양이 침입, 천둥
+  if(cur==='home'&&PET&&!modalOpen&&now-S.lastEv>60000&&Math.random()<.12){S.lastEv=now;PET.event(Math.random()<.55?'cat':'thunder')}}
 
 /* ---------- 화면 전환 ---------- */
 let cur='',cleanup=null;
@@ -412,7 +424,7 @@ screens.create=()=>{if(cleanup){cleanup();cleanup=null}
   $('#draw').onclick=()=>{D.name=$('#nm').value;pixelEditor(D,D.photo,stageOf(age()),g=>{D.custom=g;rerender();toast('직접 그린 모습으로 바꿨어요')})};
   const ud=$('#undraw');if(ud)ud.onclick=()=>{D.custom=null;rerender()};
   $('#go').onclick=()=>{D.name=$('#nm').value.trim();if(!D.name){toast('이름을 지어 주세요');$('#nm').focus();return}
-    const dog={...D,born:Date.now(),ageOff:age(),mode:draft.mode};delete dog._st;delete dog._note;S=newState(dog);if(mine&&age()>=365)S.choice1='mine-skip';save();go('home');
+    const dog={...D,born:Date.now(),ageOff:age(),mode:draft.mode};delete dog._st;delete dog._note;S=newState(dog);mig();if(mine&&age()>=365)S.choice1='mine-skip';save();go('home');
     toast(mine?D.name+', 우리 집에 온 걸 환영해!':D.name+'가 태어났어요!')};
 };
 
@@ -436,7 +448,7 @@ screens.shelter=()=>{const n=4+Math.floor(Math.random()*5);const list=Array.from
   $('#back').onclick=()=>go('intro');$('#more').onclick=()=>go('shelter');
   $('#go').onclick=()=>{const name=$('#nm').value.trim();if(!name){toast('이름을 지어 주세요');$('#nm').focus();return}
     const d={...list[pick],name,photo:null};const age=d.ageDays;d.persona={...newP(),traits:[TAG2TRAIT[d.tag]||'애교쟁이']};delete d.ageDays;delete d.tag;
-    S=newState({...d,born:Date.now(),ageOff:age,mode:'shelter'});save();go('home');toast(name+', 우리 가족이 된 걸 환영해! 가방에서 성격과 말투를 더 정할 수 있어요')}};
+    S=newState({...d,born:Date.now(),ageOff:age,mode:'shelter'});mig();save();go('home');toast(name+', 우리 가족이 된 걸 환영해! 가방에서 성격과 말투를 더 정할 수 있어요')}};
 
 /* ---------- 사진 찍기 (서버 앨범 + 폰 저장 버튼) ---------- */
 function snap(){const c=document.createElement('canvas');c.width=480;c.height=360;const x=c.getContext('2d');
@@ -510,8 +522,9 @@ screens.home=()=>{
   <div class="bars">${[['hunger','배부름','#ff9f6e'],['joy','행복','#ff7fa8'],['clean','청결','#7cc7f2'],['energy','기운','#5cc6a8'],['hp','체력','#e8565b']].map(([k,t,c])=>`<div class="bar"><span>${t}</span><span class="t"><i id="b-${k}" style="background:${c}"></i></span><b id="v-${k}"></b></div>`).join('')}
    <div class="bar"><span>경험치</span><span class="t"><i id="b-xp" style="background:#ffc94a"></i></span><b id="v-xp" style="font-size:12px"></b></div></div>
   <div class="acts">
-   <button class="btn" data-a="feed"><span>🍖</span>밥 주기</button><button class="btn" data-a="play"><span>🎾</span>놀아 주기</button>
+   <button class="btn" data-a="feed"><span>🥣</span>사료 <b id="n-food"></b></button><button class="btn mint" data-a="treat"><span>🦴</span>훈련 <b id="n-treat"></b></button><button class="btn" data-a="play"><span>🎾</span>놀기</button>
    <button class="btn" data-a="bath"><span>🛁</span>목욕</button><button class="btn" data-a="sleep"><span>💤</span>재우기</button></div>
+  <p class="muted" style="margin:0 16px">사료는 가방의 상점에서 사고, 간식은 산책·놀이에서 모아요. 간식은 훈련에 성공해야 줄 수 있어요.</p>
   <p class="muted" style="margin:4px 16px">장비: ${t[3]} · ${t[1]} 등급 · 매너 ${S.manner}</p>`;
   startPet();
   app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>care(b.dataset.a));
@@ -520,7 +533,7 @@ screens.home=()=>{
 };
 function updHome(){if(!$('#age'))return;const st=S.st;$('#age').textContent=ageText()+' · '+{puppy:'아기',adult:'성견',senior:'노견'}[stageOf()];
   ['hunger','joy','clean','energy','hp'].forEach(k=>{$('#b-'+k).style.width=st[k]+'%';$('#v-'+k).textContent=Math.round(st[k])});
-  $('#b-xp').style.width=S.xp/xpNeed()*100+'%';$('#v-xp').textContent=S.xp+'/'+xpNeed();$('#co').textContent=S.coins;$('#lv').textContent=S.lv;
+  $('#b-xp').style.width=S.xp/xpNeed()*100+'%';$('#v-xp').textContent=S.xp+'/'+xpNeed();$('#co').textContent=S.coins;$('#lv').textContent=S.lv;$('#n-food').textContent=S.food;$('#n-treat').textContent=S.treats;
   const low=Object.keys(LOWK).filter(k=>st[k]<30);
   if(Date.now()>sayUntil){said=lineFor(low.length?LOWK[low[0]]:'idle');sayUntil=Date.now()+7000}$('#bb').textContent=said;
   const inj=S.injuredUntil-Date.now();$('#inj').innerHTML=inj>0?`<div class="card" style="margin:0 16px;border-color:#f3b0b2">🏥 동물병원에서 치료 중이에요. ${Math.ceil(inj/1000)}초 뒤에 다시 산책할 수 있어요.</div>`:''}
@@ -569,21 +582,21 @@ function startPet(){const room=$('#room'),dc=$('#dc'),ball=$('#ball'),sh=$('#psh
   const keys={};const kd=e=>{const k={ArrowLeft:1,ArrowRight:1,ArrowUp:1,ArrowDown:1}[e.key];if(!k||modalOpen||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;e.preventDefault();keys[e.key]=1;pet.sleep=false;pet.then=null},
     ku=e=>{if(keys[e.key]){delete keys[e.key];if(!Object.keys(keys).length)set('idle',2500)}};
   document.addEventListener('keydown',kd);document.addEventListener('keyup',ku);
-  function choose(){const w={walk:4,idle:3,sit:2,lie:1,sniff:2,spin:1,scratch:1,run:1,habit:P.habit?.7:0};
+  function choose(){const w={walk:4,idle:3,sit:2,lie:1,sniff:2,spin:1,scratch:1,run:1,habit:P.habit?.7:0,beg:has(d,'애교쟁이')?2:.5,belly:has(d,'애교쟁이')||has(d,'느긋한')?1.2:.4,stretch:.8};
     if(has(d,'활발한')){w.run+=3;w.spin+=2;w.lie=.3}if(has(d,'느긋한')||has(d,'잠꾸러기')){w.lie+=3;w.sit+=2;w.run=0}
     if(has(d,'호기심 많은')){w.sniff+=3;w.walk+=2}if(has(d,'애교쟁이'))w.spin+=1;if(S.st.energy<25){w.lie+=6;w.run=0;w.spin=0}
     let r=Math.random()*Object.values(w).reduce((a,b)=>a+b,0),k='idle';for(const [kk,v] of Object.entries(w)){r-=v;if(r<=0){k=kk;break}}
     pet.sleep=false;
     if(k==='walk'||k==='run')return goTo(.1+Math.random()*.8,.1+Math.random()*.8,k==='run');
     if(k==='habit'){sayNow('('+P.habit+')');return set('spin',1500)}
-    if(k==='sniff')fx('킁킁');if(k==='scratch')fx('벅벅');if(k==='spin')fx('♪');
+    if(k==='sniff')fx('킁킁');if(k==='scratch')fx('벅벅');if(k==='spin')fx('♪');if(k==='beg')fx('♥');if(k==='belly')fx('발라당~');if(k==='stretch')fx('기지개~');
     if(k==='lie'){pet.sleep=S.st.energy<50||has(d,'잠꾸러기')||Math.random()<.4;return set('lie',3500+Math.random()*3500)}
-    set(k,{idle:1500+Math.random()*1500,sit:2500+Math.random()*2000,sniff:1600,spin:1300,scratch:1200}[k]||1500)}
-  function draw(now){const pose=['sit','scratch','eat'].includes(pet.st)?(pet.st==='eat'?'stand':'sit'):pet.st==='lie'?'lie':'stand';
+    set(k,{idle:1500+Math.random()*1500,sit:2500+Math.random()*2000,sniff:1600,spin:1300,scratch:1200,beg:1800,belly:2800,stretch:1400}[k]||1500)}
+  function draw(now){const pose={sit:'sit',scratch:'sit',lie:'lie',down:'lie',beg:'beg',paw:'paw',belly:'belly',scared:'lie'}[pet.st]||'stand';
     const moving=pet.st==='walk'||pet.st==='run';
     const flip=pet.st==='spin'?Math.floor(now/130)%2===0:pet.dir<0;
     drawDog(dc,d,{s:PS,frame:pet.st==='scratch'?Math.floor(now/90)%2:pet.fr,walk:moving,pose,stage:stageOf(),collar:tier()[2],flip,
-      blink:(pet.st==='lie'&&pet.sleep)||Math.random()<.013,happy:pet.jumpT>now,sniff:pet.st==='sniff'||pet.st==='eat'})}
+      blink:(pet.st==='lie'&&pet.sleep)||pet.st==='belly'||Math.random()<.013,happy:pet.jumpT>now,sniff:pet.st==='sniff'||pet.st==='eat'})}
   function loop(now){if(!alive)return;const dt=Math.min(.05,(now-last)/1000);last=now;
     const kx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),ky=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
     if(kx||ky){const [x,y]=toS(pet.u,pet.v),sp=(has(d,'활발한')?190:150)*dt,n=Math.hypot(kx,ky);let [u,v]=toF(x+kx/n*sp,y+ky/n*sp*.75);
@@ -598,11 +611,11 @@ function startPet(){const room=$('#room'),dc=$('#dc'),ball=$('#ball'),sh=$('#psh
     if(now-lastDraw>70){lastDraw=now;draw(now)}
     let jy=0;if(pet.jumpT>now){const p=1-(pet.jumpT-now)/600;jy=Math.sin(p*Math.PI)*28}
     const [x,y]=toS(pet.u,pet.v),s=scl(y),z=10+Math.round(y);
-    dc.style.transform=`translate(${x-80}px,${y-104-jy*s}px) scale(${s})`;dc.style.zIndex=String(z+1);
+    const shake=pet.st==='scared'?Math.sin(now/30)*2:0;dc.style.transform=`translate(${x-80+shake}px,${y-104-jy*s}px) scale(${s})${pet.st==='stretch'?' rotate(-9deg)':''}`;dc.style.zIndex=String(z+1);
     sh.style.left=x+'px';sh.style.top=y+'px';sh.style.zIndex=String(z);sh.style.transform=`scale(${s*(1-jy/90)})`;
     raf=requestAnimationFrame(loop)}
   // 누르기
-  dc.addEventListener('click',e=>{e.stopPropagation();const now=performance.now();pet.jumpT=now+600;fx('♥');fx('♥',14);pet.sleep=false;
+  dc.addEventListener('click',e=>{e.stopPropagation();const now=performance.now();if(pet.st==='scared'){pet.calm++;fx('♥');if(pet.calm>=3){pet.onCalm&&pet.onCalm()}return}pet.jumpT=now+600;fx('♥');fx('♥',14);pet.sleep=false;
     if(pet.st!=='walk'&&pet.st!=='run')set('idle',1400);sayNow(lineFor('idle'))});
   room.addEventListener('click',e=>{if(e.target.closest('.bubble'))return;const r=room.getBoundingClientRect(),[u,v]=toF(e.clientX-r.left-room.clientLeft,e.clientY-r.top-room.clientTop);
     if(u<-.08||v<-.08||u>1.08||v>1.08)return;   // 벽을 누르면 무시
@@ -610,7 +623,24 @@ function startPet(){const room=$('#room'),dc=$('#dc'),ball=$('#ball'),sh=$('#psh
     const now=performance.now(),dbl=now-lastTap<350&&Math.hypot(e.clientX-lastTapXY[0],e.clientY-lastTapXY[1])<40;lastTap=dbl?0:now;lastTapXY=[e.clientX,e.clientY];
     pet.sleep=false;goTo(u,v,has(d,'활발한'),()=>{set('sit',1800);fx('!')},dbl);if(dbl)fx('💨',-pet.dir*44)});
   // 돌보기 장면
-  PET={act(a){pet.sleep=false;
+  // 집 돌발 상황: 고양이 침입, 천둥
+  function catEvent(){const cat=document.createElement('div');cat.className='prop';cat.textContent='🐈';cat.style.fontSize='30px';cat.style.pointerEvents='auto';cat.style.cursor='pointer';cat.style.transform='translate(-50%,-90%)';
+    room.appendChild(cat);place(cat,.12,.97);sayNow('멍멍! 고양이가 내 밥을 노려!');let done=false;
+    const end=ok=>{if(done)return;done=true;clearTimeout(to);cat.remove();
+      if(ok){toast('고양이를 쫓아냈어요! 사료를 지켰어요 (+경험치 8)');addXP(8);S.st.joy=clamp(S.st.joy+8,0,100)}
+      else{S.food=Math.max(0,S.food-1);toast('고양이가 사료를 훔쳐 먹고 도망갔어요… (사료 -1)');sayNow('흑… 내 밥…')}save();updHome()};
+    cat.addEventListener('click',e=>{e.stopPropagation();goTo(.2,.9,true,()=>{set('sit',1200);fx('멍!')});end(true)});
+    goTo(.3,.75,true,()=>{set('idle',800);fx('멍!멍!')});const to=setTimeout(()=>end(false),4500)}
+  function thunder(){const fl=document.createElement('div');fl.style.cssText='position:absolute;inset:0;background:#fff;opacity:.9;z-index:950;transition:opacity .6s;pointer-events:none';room.appendChild(fl);
+    requestAnimationFrame(()=>fl.style.opacity=0);setTimeout(()=>fl.remove(),700);fx('⚡',-20);
+    pet.st='scared';pet.until=performance.now()+99999;pet.calm=0;sayNow('천둥 무서워… 쓰다듬어 줘…');let done=false;
+    const need=has(d,'겁쟁이')?4:3,end=ok=>{if(done)return;done=true;clearTimeout(to);pet.onCalm=null;
+      if(ok){toast('토닥토닥… 진정했어요 (+행복 10)');S.st.joy=clamp(S.st.joy+10,0,100);set('belly',2200)}
+      else{toast('무서워서 한참 떨었어요… (행복 -20)');S.st.joy=clamp(S.st.joy-20,0,100);set('lie',3000)}save();updHome()};
+    pet.onCalm=()=>{if(pet.calm>=need)end(true)};const to=setTimeout(()=>end(false),6000)}
+  PET={event(t){if(t==='cat')catEvent();else thunder()},
+    trick(pose,ok){pet.sleep=false;if(ok){set(pose,2400);pet.jumpT=performance.now()+600;fx('✨');fx('♥',18)}else{set(Math.random()<.5?'spin':'sniff',1300);fx('?')}},
+    act(a){pet.sleep=false;
     if(a==='feed')goTo(.44,.9,true,()=>{set('eat',2200);pet.dir=-1;fx('냠',-30);setTimeout(()=>fx('냠',-30),700);setTimeout(()=>fx('냠',-30),1400)});
     if(a==='sleep')goTo(.84,.3,false,()=>{pet.sleep=true;pet.dir=-1;set('lie',4500)});
     if(a==='bath'){set('spin',1600);['🫧','🫧','🫧'].forEach((b,i)=>setTimeout(()=>fx(b,(i-1)*22),i*300))}
@@ -619,7 +649,22 @@ function startPet(){const room=$('#room'),dc=$('#dc'),ball=$('#ball'),sh=$('#psh
   draw(last);raf=requestAnimationFrame(loop);
   cleanup=()=>{alive=false;cancelAnimationFrame(raf);ro.disconnect();document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);PET=null}}
 
+const TRICKS=[['앉아','sit',1,.8],['손','paw',2,.62],['엎드려','down',3,.55],['두 발로 서기','beg',4,.45],['빵야! (발라당)','belly',5,.38]];
+function trickChance(t){const d=S.dog,tr=(S.train[t[0]]||0);let c=t[3]+tr*.06+(S.st.joy-50)/300;
+  if(has(d,'똑똑한'))c+=.15;if(has(d,'고집쟁이'))c-=.15;if(has(d,'활발한')&&S.st.energy>70)c-=.06;if(S.st.hunger<30)c-=.1;return clamp(c,.1,.95)}
+function training(){const d=S.dog;
+  modal(`<div class="em">🦴</div><h2>간식 훈련</h2><p class="muted">명령을 골라요. 성공하면 간식을 주고, 실패하면 간식은 아껴 둬요. 자주 성공할수록 더 잘해요. (간식 ${S.treats}개)</p>
+  <div style="display:grid;gap:8px;margin-top:10px">${TRICKS.map((t,i)=>{const lock=S.lv<t[2];return `<button class="btn ${lock?'ghost':''}" data-t="${i}" ${lock||!S.treats?'disabled':''} style="display:flex;justify-content:space-between;align-items:center"><span>${t[0]}</span><span style="font-size:13px">${lock?'Lv.'+t[2]+'부터':'성공률 '+Math.round(trickChance(t)*100)+'% · 숙련 '+(S.train[t[0]]||0)}</span></button>`}).join('')}</div>
+  ${S.treats?'':'<p class="muted">간식이 없어요. 산책의 ? 상자나 놀이에서 모아 와요.</p>'}<button class="btn ghost" id="x" style="width:100%;margin-top:10px">닫기</button>`,(m,close)=>{
+  m.querySelector('#x').onclick=close;
+  m.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const t=TRICKS[+b.dataset.t],ok=Math.random()<trickChance(t);close();
+    if(PET)PET.trick(t[1],ok);
+    if(ok){S.treats--;S.train[t[0]]=(S.train[t[0]]||0)+1;S.st.joy=clamp(S.st.joy+8,0,100);S.st.hunger=clamp(S.st.hunger+5,0,100);addXP(8);said=t[0]+'! 잘했지? 간식!';toast(t[0]+' 성공! 간식을 줬어요 (숙련 +1)')}
+    else{said=has(d,'고집쟁이')?'흥, 하기 싫은데?':'멍? 뭐라고 했어?';toast(t[0]+' 실패… 다시 해 봐요')}
+    sayUntil=Date.now()+3500;save();updHome()})})}
 function care(a){const st=S.st,n=S.dog.name;
+  if(a==='treat')return training();
+  if(a==='feed'&&S.food<=0){toast('사료가 떨어졌어요. 가방 → 상점에서 사 주세요');said='배고파… 사료 사 줘…';sayUntil=Date.now()+3000;updHome();return}
   const map={feed:['hunger',30,'냠냠! 맛있어요',{energy:5}],play:['joy',25,'신난다! 공 던져 줘요!',{energy:-10,hunger:-5}],bath:['clean',40,'뽀송뽀송해졌어요',{joy:-5}],sleep:['energy',40,'새근새근… 푹 잤어요',{}]};
   let [k,v,msg,side]=map[a];
   if(st[k]>=95){said={feed:'배불러!',play:'조금 쉬고 싶어',bath:'이미 깨끗해!',sleep:'하나도 안 졸려!'}[a]+(getP(S.dog).tone==='mung'?' 멍!':'');sayUntil=Date.now()+3000;updHome();return}
@@ -628,10 +673,13 @@ function care(a){const st=S.st,n=S.dog.name;
   if(a==='bath'&&/목욕/.test(P.hate)){side={...side,joy:-12};line=(P.call||'주인')+' 미워! 목욕 싫단 말이야!'+(P.tone==='mung'?' 멍!':'')}
   if(a==='play'&&has(d,'활발한'))side={...side,joy:10};
   if(a==='feed'&&has(d,'먹보'))side={...side,joy:6};
+  if(a==='feed')S.food--;
   st[k]=clamp(st[k]+v,0,100);for(const s in side)st[s]=clamp(st[s]+side[s],0,100);
   said=line;sayUntil=Date.now()+3500;if(PET)PET.act(a);addXP(5);updHome()}
 function settings(){modal(`<h2>설정 (데모용)</h2><p class="muted">발표할 때 빠르게 보여 주려고 넣은 기능이에요.</p>
   <div class="grid2" style="margin-top:12px"><button class="btn ghost" id="s1">시간 +1개월</button><button class="btn ghost" id="s2">레벨 +1</button></div>
+  <div class="grid2" style="margin-top:10px"><button class="btn ghost" id="s5">걸음 +5,000</button><button class="btn ghost" id="s6">진화의 돌 +1</button></div>
+  <div class="grid2" style="margin-top:10px"><button class="btn ghost" id="s7">고양이 침입</button><button class="btn ghost" id="s8">천둥</button></div>
   <button class="btn ghost" id="s4" style="width:100%;margin-top:10px">✏️ 우리 아이 모습 직접 그리기</button>
   <button class="btn ghost" id="s3" style="width:100%;margin-top:10px">처음부터 다시 만들기</button>
   <button class="btn" id="s0" style="width:100%;margin-top:10px">닫기</button>`,(m,close)=>{
@@ -640,6 +688,9 @@ function settings(){modal(`<h2>설정 (데모용)</h2><p class="muted">발표할
   m.querySelector('#s3').onclick=()=>{m.querySelector('.card').innerHTML=`<h2>정말 처음부터 할까요?</h2><p class="muted">지금 강아지와 기록이 모두 지워져요.</p><div class="grid2" style="margin-top:12px"><button class="btn ghost" id="n">아니요</button><button class="btn" id="y">처음부터</button></div>`;
     m.querySelector('#n').onclick=close;m.querySelector('#y').onclick=()=>{S=null;try{localStorage.removeItem('beanpaw-demo')}catch(e){}draft={mode:'adopt'};close();go('intro')}};
   m.querySelector('#s4').onclick=()=>{close();pixelEditor(S.dog,S.dog.photo,stageOf(),g=>{S.dog.custom=g;save();go('home');toast('새 모습으로 바꿨어요')})};
+  m.querySelector('#s5').onclick=()=>{S.walkPts+=5000;S.stepsToday+=5000;save();close();toast('걸음 5,000보를 넣었어요')};
+  m.querySelector('#s6').onclick=()=>{S.stones++;save();close();toast('💎 진화의 돌을 얻었어요')};
+  m.querySelector('#s7').onclick=()=>{close();if(PET)PET.event('cat')};m.querySelector('#s8').onclick=()=>{close();if(PET)PET.event('thunder')};
   m.querySelector('#s0').onclick=close})}
 function oneYear(){const n=esc(S.dog.name);modal(`<div class="em">🎂</div><h2>${n}가 1살이 됐어요!</h2><p class="muted">이제 중성화나 교배를 선택할 수 있어요. 정답은 없으니 우리 아이에게 맞는 쪽을 골라 주세요.</p>
   <div style="display:grid;gap:10px;margin-top:12px"><button class="btn mint" id="c1">중성화하기<br><span style="font-size:13px">짧게 회복한 뒤 건강 배지를 받아요</span></button>
@@ -648,178 +699,268 @@ function oneYear(){const n=esc(S.dog.name);modal(`<div class="em">🎂</div><h2>
   m.querySelector('#c2').onclick=()=>{S.choice1='breed';S.inv.push('🐶 아기 강아지 사진 카드 (2마리)');addXP(30);close();modal(`<div class="em">🐶🐶</div><h2>두부와 친해졌어요</h2><p class="muted">아기 강아지 두 마리가 왔어요! 지금은 사진 카드로 가방에 보관하고, 다음 버전에서 직접 키우거나 입양 보낼 수 있어요.</p><button class="btn" style="width:100%">좋아요</button>`,(m2,c2)=>m2.querySelector('button').onclick=c2)};
   m.querySelector('#c3').onclick=()=>{S.choice1='later';save();close()}})}
 
-/* ---------- 산책 ---------- */
-const STEP_SEG=1000,CAP=20000;
+/* ---------- 산책: 자동으로 달리는 횡스크롤 점프 게임 ---------- */
+const CAP=20000;
 const COURSES=[
- {id:1,name:'동네 공원',lv:1,seg:3,ic:'🌳',col:'#d9f2c9',bg:'linear-gradient(#cdeeff 0 55%,#bfe3a6 55%)',deco:'🌳🌼🏡🌷🌳🌼🏡🌷',coins:30,xp:40,rare:[.12,'🍀 네잎클로버 목걸이 (희귀)'],
-  ev:['treat','friend','poop','squirrel']},
- {id:2,name:'한강 산책로',lv:3,seg:5,ic:'🌉',col:'#ffe0c9',bg:'linear-gradient(#ffcfa8 0 40%,#ffe9d6 40% 52%,#8fcbef 52% 66%,#d6c4a8 66%)',deco:'🌉🚲🌸🛶🌉🚲🌸🛶',coins:60,xp:80,rare:[.25,'🧣 한강 노을 반다나 (희귀)'],
-  ev:['bike','pigeon','poop','treat2','friend']},
+ {id:1,name:'동네 공원',lv:1,cost:1000,len:4600,speed:150,ic:'🌳',col:'#d9f2c9',sky:['#cdeeff','#eaf7ff'],ground:'#bfe3a6',edge:'#a5d48a',far:['🌳','🏡','🌷','🌳','🌼'],coins:25,xp:40,
+  mix:{hyd:3,puddle:2,cat:2,pigeon:1,box:2,coin:3},rainbow:.08,rare:[.1,'🍀 네잎클로버 목걸이 (희귀)']},
+ {id:2,name:'한강 산책로',lv:3,cost:2000,len:6400,speed:185,ic:'🌉',col:'#ffe0c9',sky:['#ffcfa8','#ffe9d6'],ground:'#d6c4a8',edge:'#c2ad8c',far:['🌉','🌸','🛶','🏙️','🌸'],coins:50,xp:80,
+  mix:{hyd:2,puddle:2,bike:3,pigeon:3,box:2,coin:3},rainbow:.18,rare:[.22,'🧣 한강 노을 반다나 (희귀)']},
  {id:3,name:'뒷산 둘레길',lv:15,ic:'⛰️',col:'#e6e0f5',lock:'뱀·벌집·낯선 개'},
  {id:4,name:'깊은 숲',lv:30,ic:'🌲',col:'#d8eadf',lock:'사나운 들개 무리 · 방어복 필요'},
  {id:5,name:'멧돼지 계곡',lv:50,ic:'🐗',col:'#f3dccf',lock:'멧돼지 · 고급 방어복 필요'}];
 screens.walk=()=>{const inj=S.injuredUntil>Date.now();
-  app.innerHTML=`<div class="top"><h2 class="grow">산책 코스</h2><span class="pill">👣 오늘 ${S.stepsToday.toLocaleString()}보</span></div>
-  <p class="muted" style="margin:0 16px 8px">실제로 1,000걸음을 걸으면 코스 한 구간을 가요. 하루 보상은 20,000보까지예요.</p>
+  app.innerHTML=`<div class="top"><h2 class="grow">산책 코스</h2><span class="pill">👣 산책 걸음 ${S.walkPts.toLocaleString()}보</span></div>
+  <p class="muted" style="margin:0 16px 8px">실제로 걸은 걸음이 쌓여야 산책을 나갈 수 있어요. 코스마다 필요한 걸음이 달라요. 하루 보상은 20,000보까지예요.</p>
+  <div style="padding:0 16px 10px"><button class="btn mint" id="addst" style="width:100%">👟 걸었어요 +1,000보 (데모)</button></div>
   ${inj?`<div class="card" style="margin:0 16px 10px;border-color:#f3b0b2">🏥 치료 중이라 지금은 산책을 못 가요.</div>`:''}
-  <div style="display:grid;gap:10px;padding:0 16px">${COURSES.map(c=>{const ok=!c.lock&&S.lv>=c.lv&&!inj;
-   return `<div class="card course"><div class="ic" style="background:${c.col}">${c.ic}</div><div><h3>${c.id}단계 · ${c.name}</h3><span class="muted">${c.lock?'Lv.'+c.lv+' · '+c.lock:c.seg+'구간 · 보상 '+c.coins+'코인'+(S.lv<c.lv?' · Lv.'+c.lv+'부터':'')}</span></div>
+  <div style="display:grid;gap:10px;padding:0 16px">${COURSES.map(c=>{const ok=!c.lock&&S.lv>=c.lv&&!inj&&S.walkPts>=c.cost;
+   return `<div class="card course"><div class="ic" style="background:${c.col}">${c.ic}</div><div><h3>${c.id}단계 · ${c.name}</h3><span class="muted">${c.lock?'Lv.'+c.lv+' · '+c.lock:'걸음 '+c.cost.toLocaleString()+'보 필요 · 보상 '+c.coins+'코인~'+(S.lv<c.lv?' · Lv.'+c.lv+'부터':'')}</span></div>
    ${c.lock?'<span class="muted">🔒</span>':`<button class="btn ${ok?'':'ghost'}" data-c="${c.id}" ${ok?'':'disabled'} style="min-height:44px">가기</button>`}</div>`}).join('')}</div>
   <p class="muted" style="margin:12px 16px">3~5단계는 다음 버전에서 열려요.</p>`;
+  $('#addst').onclick=()=>{if(S.stepsToday>=CAP){toast('오늘 보상 한도 20,000보에 도달했어요');return}S.walkPts+=1000;S.stepsToday+=1000;save();screens.walk()};
   app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>bagCheck(COURSES.find(c=>c.id==b.dataset.c)))};
-function bagCheck(c){modal(`<div class="em">🎒</div><h2>가방 챙기기</h2><p class="muted">${c.name}에 가기 전에 챙길 것을 골라요.</p>
-  <label class="check"><input type="checkbox" id="k1">🛍️ 배변봉투</label><label class="check"><input type="checkbox" id="k2">💧 물병</label><label class="check"><input type="checkbox" id="k3">🦴 간식</label>
+function bagCheck(c){modal(`<div class="em">🎒</div><h2>가방 챙기기</h2><p class="muted">${c.name}에 가기 전에 챙길 것을 골라요. 배변봉투가 없으면 벌금을 내요.</p>
+  <label class="check"><input type="checkbox" id="k1">🛍️ 배변봉투</label><label class="check"><input type="checkbox" id="k2">💧 물병 (체력 +15로 출발)</label><label class="check"><input type="checkbox" id="k3">🦴 간식 1개 (친구를 만나면 나눠 먹어요)</label>
   <div class="grid2" style="margin-top:12px"><button class="btn ghost" id="x">취소</button><button class="btn" id="o">출발!</button></div>`,(m,close)=>{
-  m.querySelector('#x').onclick=close;m.querySelector('#o').onclick=()=>{W={c,bag:{poop:m.querySelector('#k1').checked,water:m.querySelector('#k2').checked,treat:m.querySelector('#k3').checked},steps:0,seg:0,found:[],q:[],coins:0,noReward:false};close();go('walking');setTimeout(()=>toast(S.dog.name+': '+lineFor('walk')),300)}})}
+  m.querySelector('#x').onclick=close;m.querySelector('#o').onclick=()=>{const tr=m.querySelector('#k3').checked&&S.treats>0;if(tr)S.treats--;
+    W={c,bag:{poop:m.querySelector('#k1').checked,water:m.querySelector('#k2').checked,treat:tr},found:[],coins:0,stones:0,treats:0};
+    S.walkPts-=c.cost;if(W.bag.water)S.st.hp=clamp(S.st.hp+15,0,100);save();close();go('walking')}})}
 let W=null;
-screens.walking=()=>{const c=W.c;
-  app.innerHTML=`<div class="top"><h2 class="grow">${c.name}</h2><span class="pill">❤️ <b id="hp">${Math.round(S.st.hp)}</b></span></div>
-  <div class="stage walk" id="ws" style="background:${c.bg}"><div class="scroll-deco">${c.deco}${c.deco}</div><canvas class="dog" id="wd"></canvas></div>
-  <div class="segs" id="sg">${Array.from({length:c.seg},()=>'<i></i>').join('')}</div>
-  <div class="big" id="st">0</div><p class="muted" style="text-align:center;margin:0">이번 산책 걸음 · 다음 구간까지 <span id="nx">1,000</span>보</p>
-  <div class="pad" style="display:grid;gap:10px"><button class="btn mint" id="step" style="font-size:19px">👟 걸었어요 +250보</button>
-  <p class="muted" style="margin:0">데모에서는 버튼으로 걸음을 넣어요. Android 앱에서는 Health Connect 걸음 수와 GPS 이동 거리를 비교해 흔들기 치팅을 걸러내요.</p>
-  <button class="btn ghost" id="quit">산책 그만하기</button></div>`;
-  const wd=$('#wd'),ws=$('#ws');let f=0,moving=0;
-  const an=()=>{f^=1;const mv=moving>Date.now();ws.classList.toggle('walking',mv);drawDog(wd,S.dog,{s:6,frame:mv?f:0,walk:mv,stage:stageOf(),collar:tier()[2],blink:!mv&&Math.random()<.1})};
-  an();tmr=setInterval(an,260);cleanup=()=>clearInterval(tmr);
-  $('#step').onclick=()=>{if(modalOpen)return;moving=Date.now()+1600;addSteps(250)};
-  $('#quit').onclick=()=>finishWalk(false);
-  updWalk()};
-function updWalk(){if(!$('#st'))return;$('#st').textContent=W.steps.toLocaleString();$('#nx').textContent=Math.max(0,(W.seg+1)*STEP_SEG-W.steps).toLocaleString();
-  $('#sg').querySelectorAll('i').forEach((e,i)=>e.classList.toggle('on',i<W.seg));$('#hp').textContent=Math.round(S.st.hp)}
-function addSteps(n){if(S.stepsToday>=CAP&&!W.noReward){W.noReward=true;toast('오늘 보상 한도 20,000보에 도달했어요. 이후 걸음은 기록만 해요')}
-  S.stepsToday+=n;W.steps+=n;save();
-  while(W.steps>=(W.seg+1)*STEP_SEG&&W.seg<W.c.seg){W.seg++;W.q.push(rnd(W.c.ev))}
-  updWalk();runQueue()}
-async function runQueue(){if(modalOpen||!W.q.length){if(!modalOpen&&W.seg>=W.c.seg&&!W.q.length)finishWalk(true);return}
-  const e=W.q.shift();await walkEvent(e);if(cur==='walking'){updWalk();runQueue()}}
-function info(em,title,txt){return new Promise(res=>modal(`<div class="em">${em}</div><h2>${title}</h2><p class="muted">${txt}</p><button class="btn" style="width:100%">계속 걷기</button>`,(m,close)=>m.querySelector('button').onclick=()=>{close();res()}))}
-async function walkEvent(e){const n=esc(S.dog.name);
-  if(e==='treat'){W.found.push('🦴 강아지 껌');return info('🦴','간식 발견!',`풀숲에서 강아지 껌을 찾았어요.`)}
-  if(e==='treat2'){W.found.push('🎾 반짝이 테니스공 (고급)');return info('🎾','고급 아이템 발견!','강가 벤치 밑에서 반짝이 테니스공을 찾았어요.')}
-  const d=S.dog,P=getP(d),call=esc(P.call||'주인');
-  if(e==='squirrel'){const cu=has(d,'호기심 많은');S.st.joy=clamp(S.st.joy+(cu?15:8),0,100);return info('🐿️','다람쥐다!',cu?`호기심 많은 ${n}가 다람쥐를 따라 나무 밑까지 킁킁! 겨우 붙잡았어요.`:`${n}가 쫓아가려는 걸 잘 붙잡았어요. 신나서 꼬리를 흔들어요.`)}
-  if(e==='friend'){let t=`옆집 강아지 '보리'가 인사해요.`,j=10;
-    if(has(d,'겁쟁이'))t=`보리를 보자마자 ${n}가 ${call} 다리 뒤에 숨었어요. 그래도 꼬리는 살랑살랑.`;
-    else if(has(d,'질투쟁이'))t=`보리가 다가오자 ${n}가 ${call} 다리에 딱 붙어서 비켜 주지 않아요.`;
-    else if(has(d,'활발한')){t=`${n}가 보리랑 공원을 세 바퀴나 뛰어다녔어요!`;j=18}
-    if(W.bag.treat)t+=P.like?` 챙겨 온 ${esc(P.like)}를 나눠 먹었어요.`:' 챙겨 온 간식을 나눠 먹었어요.';
-    S.st.joy=clamp(S.st.joy+j+(W.bag.treat?5:0),0,100);return info('🐕','친구를 만났어요',t)}
-  if(e==='poop'){if(W.bag.poop){S.manner++;W.coins+=5;return info('🛍️','응가를 했어요!','챙겨 온 배변봉투로 깨끗이 치웠어요. 매너 견주 +1, 코인 +5')}
-    S.manner--;addCoins(-20);return info('💩','봉투가 없어요…','지나가던 주민이 눈살을 찌푸려요. 벌금 20코인, 매너 -1. 다음엔 꼭 챙겨요!')}
-  if(e==='bike'||e==='pigeon'){const B=e==='bike'?{em:'🚲',t:'자전거가 빠르게 다가와요!',dmg:25,ms:1500}:{em:'🕊️',t:'비둘기 떼가 날아들어요!',dmg:12,ms:1800};if(has(S.dog,'똑똑한'))B.ms+=300;if(has(S.dog,'겁쟁이'))B.ms-=150;
-    return new Promise(res=>{let done=false,to;modal(`<div class="em">${B.em}</div><h2>${B.t}</h2><p class="muted">시간 안에 버튼을 눌러 피해요</p><div class="timer"><i id="tm"></i></div><div style="position:relative;height:120px" id="ar"><button class="btn dodge-btn" id="dg">피하기!</button></div>`,(m,close)=>{
-      const ar=m.querySelector('#ar'),dg=m.querySelector('#dg'),tm=m.querySelector('#tm');
-      requestAnimationFrame(()=>{const w=ar.clientWidth-dg.offsetWidth,h=ar.clientHeight-dg.offsetHeight;dg.style.left=Math.random()*w+'px';dg.style.top=Math.random()*h+'px';tm.style.transition=`width ${B.ms}ms linear`;tm.style.width='0%'});
-      const end=async ok=>{if(done)return;done=true;clearTimeout(to);close();
-        if(ok){await info('✨','휴, 잘 피했어요!',`${n}가 무사해요.`)}
-        else{S.st.hp=clamp(S.st.hp-B.dmg,0,100);save();updWalk();
-          if(S.st.hp<=0){S.st.hp=0;S.injuredUntil=Date.now()+120000;save();await info('🏥','다쳐서 병원에 왔어요',`${n}가 다쳤지만 금방 나을 거예요. 2분(데모) 동안 치료하고 다시 산책할 수 있어요.`);finishWalk(false,true);return}
-          await info('🤕','살짝 다쳤어요',`체력이 ${B.dmg} 줄었어요. 체력이 0이 되면 병원에 가야 해요.`)}
-        res()};
-      dg.onclick=()=>end(true);to=setTimeout(()=>end(false),B.ms)})})}
-}
-function finishWalk(done,hurt){if(cur!=='walking')return;const c=W.c,ratio=W.seg/c.seg;
-  let coins=Math.round(c.coins*ratio)+W.coins,xp=Math.round(c.xp*ratio);
-  if(done&&Math.random()<c.rare[0])W.found.push(c.rare[1]);
-  if(W.noReward){coins=0;xp=0}
-  S.st.energy=clamp(S.st.energy-15-(W.bag.water?0:10),0,100);S.st.joy=clamp(S.st.joy+20*ratio,0,100);S.st.hunger=clamp(S.st.hunger-10,0,100);
-  S.inv.push(...W.found);addCoins(coins);
-  const fd=W.found;const steps=W.steps;W=null;cur='done';
-  modal(`<div class="em">${done?'🏁':hurt?'🏥':'🏠'}</div><h2>${done?'산책 완주!':'산책을 마쳤어요'}</h2>
-  <p class="muted">${steps.toLocaleString()}보 · 코인 +${coins} · 경험치 +${xp}${!done&&!hurt?' (간 만큼만 보상)':''}</p>
-  ${fd.length?`<div class="card" style="text-align:left;margin-top:8px"><b>주운 아이템</b><ul class="inv">${fd.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`:''}
+screens.walking=()=>{const c=W.c,d=S.dog,P=getP(d),VW=360,VH=250,GY=206,DX=56;
+  app.innerHTML=`<div class="top"><h2 class="grow">${c.name}</h2><span class="pill">🦴 <b id="wc">0</b></span><button class="btn ghost" id="quit" style="min-height:40px;padding:6px 12px">그만</button></div>
+  <div class="gamebox" style="margin:6px 12px"><canvas id="wv" width="${VW}" height="${VH}"></canvas></div>
+  <div class="grid2" style="margin:10px 12px"><button class="btn ghost" id="bd" style="min-height:64px;font-size:18px">⬇ 엎드리기</button><button class="btn" id="bj" style="min-height:64px;font-size:18px">⬆ 점프</button></div>
+  <p class="muted" style="margin:0 16px">화면을 누르거나 스페이스·↑로 점프, 길게 누르면 더 높이 뛰어요. 비둘기는 엎드려(↓) 피해요. ? 상자는 밑에서 머리로 치면 열려요.</p>`;
+  const cv=$('#wv'),x=cv.getContext('2d');x.imageSmoothingEnabled=false;
+  // 강아지 그림 미리 만들기
+  const mk=o=>{const k=document.createElement('canvas');drawDog(k,d,{s:2,stage:stageOf(),collar:tier()[2],...o});return k};
+  const SP={r0:mk({walk:true,frame:0,t:0}),r1:mk({walk:true,frame:1,t:160}),jump:mk({frame:0,happy:true,t:90}),duck:mk({pose:'lie',t:0})};
+  const BIG=document.createElement('canvas');drawDog(BIG,{breed:'jindo',main:'#55525a',sub:'#77737c',ear:'up',tail:'straight',fur:'short',size:'l',pat:'none',patC:'#333',eye:'#e8565b'},{s:3,walk:true,frame:0,evo:0});
+  const RB=document.createElement('canvas');drawDog(RB,{breed:'maltese',main:'#ffe1f3',sub:'#fff8d6',ear:'flop',tail:'fluffy',fur:'curly',size:'s',pat:'spots',patC:'#a8e0ff',eye:'#7a5cff'},{s:2,happy:true,evo:1});
+  // 코스 만들기: 장애물·상자·뼈다귀를 길 위에 미리 놓아요
+  const ents=[];const wts=Object.entries(c.mix),tot=wts.reduce((a,b)=>a+b[1],0);
+  const pick=()=>{let r=Math.random()*tot;for(const [k,v] of wts){r-=v;if(r<=0)return k}return 'coin'};
+  for(let px=520;px<c.len-260;){const k=pick();
+    if(k==='coin'){const hi=Math.random()<.5;for(let i=0;i<4;i++)ents.push({t:'coin',x:px+i*26,y:hi?GY-80:GY-18,w:16,h:14})}
+    else if(k==='box'){ents.push({t:'box',x:px,y:GY-118,w:28,h:28});ents.push({t:'coin',x:px-40,y:GY-18,w:16,h:14})}
+    else if(k==='hyd')ents.push({t:'hyd',x:px,y:GY-30,w:18,h:30,dmg:8});
+    else if(k==='puddle')ents.push({t:'puddle',x:px,y:GY-6,w:50,h:8,dmg:6});
+    else if(k==='cat')ents.push({t:'cat',x:px+200,y:GY-26,w:30,h:24,dmg:10,vx:-110});
+    else if(k==='bike')ents.push({t:'bike',x:px+320,y:GY-34,w:40,h:32,dmg:18,vx:-170});
+    else if(k==='pigeon')ents.push({t:'pigeon',x:px+120,y:GY-62,w:28,h:20,dmg:6,vx:-60});
+    px+=170+Math.random()*170-Math.min(60,(c.speed-150)*.6)}
+  if(Math.random()<c.rainbow)ents.push({t:'rainbow',x:c.len*(.4+Math.random()*.4),y:GY-140,w:60,h:46});
+  ents.sort((a,b)=>a.x-b.x);
+  // 돌발 상황: 응가 신호(꼭), 소나기·사나운 개·목줄 풀림 중 하나(가끔)
+  const poopAt=c.len*(.3+Math.random()*.3),surp=Math.random()<.75?rnd(['rain','bigdog','leash']):null,surpAt=c.len*(.45+Math.random()*.3);
+  let dist=0,y=GY,vy=0,ground=true,duck=false,hold=false,inv=0,hp=S.st.hp,alive=true,paused=false,raf,last=performance.now(),fr=0,frT=0;
+  let poopDone=false,surpOn=null,surpT=0,chaseX=-140,rain=0,speedMul=has(d,'활발한')?1.1:1,shakeT=0,msg='',msgT=0;
+  const say=(t,ms=1800)=>{msg=t;msgT=performance.now()+ms};
+  const jump=()=>{if(paused)return;if(ground){vy=-560;ground=false;hold=true}};
+  const release=()=>{hold=false;if(vy<-230)vy=-230};
+  const hurt=(dmg,why)=>{const now=performance.now();if(now<inv)return;dmg=Math.round(dmg*evoMul()*(surpOn==='bigdog'?1.5:1));hp=clamp(hp-dmg,0,100);inv=now+1200;shakeT=now+250;say(why+' -'+dmg);
+    if(surpOn==='bigdog')chaseX+=45;if(hp<=0)end('hurt')};
+  function rect(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+  function pauseEvent(html,bind){paused=true;modal(html,(m,close)=>bind(m,()=>{close();paused=false;last=performance.now()}))}
+  function poopEvent(){poopDone=true;
+    pauseEvent(`<div class="em">💩</div><h2>응가 신호!</h2><p class="muted">${esc(d.name)}가 잠깐 멈췄어요. ${W.bag.poop?'2초 안에 봉투로 치워요!':'봉투를 안 챙겼어요…'}</p>${W.bag.poop?'<div class="timer"><i id="tm"></i></div><button class="btn" id="cl" style="width:100%">🛍️ 봉투로 치우기</button>':'<button class="btn ghost" id="cl" style="width:100%">그냥 가기…</button>'}`,(m,done)=>{
+      if(!W.bag.poop){m.querySelector('#cl').onclick=()=>{S.manner--;addCoins(-20);toast('주민에게 들켜 벌금 20코인, 매너 -1');done()};return}
+      let fin=false;const tm=m.querySelector('#tm');requestAnimationFrame(()=>{tm.style.transition='width 2s linear';tm.style.width='0%'});
+      const to=setTimeout(()=>{if(fin)return;fin=true;S.manner--;addCoins(-10);toast('너무 늦었어요… 벌금 10코인');done()},2000);
+      m.querySelector('#cl').onclick=()=>{if(fin)return;fin=true;clearTimeout(to);S.manner++;W.coins+=5;toast('깨끗이 치웠어요! 매너 +1, 코인 +5');done()}})}
+  function startSurprise(){surpOn=surp;surpT=performance.now();
+    if(surp==='rain'){say('⚠️ 갑자기 소나기! 바닥이 미끄러워요',2600);rain=1}
+    if(surp==='bigdog'){say('⚠️ 사나운 개가 쫓아와요! 부딪히지 말고 달려요',2600);chaseX=-140}
+    if(surp==='leash'){say('⚠️ 목줄이 풀렸어요! 엄청 빨라져요',2400);speedMul*=1.6}}
+  function stopSurprise(){if(surpOn==='leash')speedMul/=1.6;if(surpOn==='bigdog')say('휴, 사나운 개가 포기했어요!');if(surpOn==='rain'){rain=0;say('비가 그쳤어요')}surpOn=null}
+  function boxReward(){const r=Math.random(),st=c.id===2?.07:.03;
+    if(r<st){W.stones++;say('💎 진화의 돌을 찾았어요!',2400)}
+    else if(r<.35){W.treats++;say('🦴 간식을 찾았어요!')}
+    else if(r<.45){W.found.push(c.rare[1]);say('✨ 희귀 아이템!',2200)}
+    else if(r<.6){hp=clamp(hp+15,0,100);say('💧 물을 마셨어요 체력 +15')}
+    else{W.coins+=10;say('🪙 코인 +10')}}
+  function end(how){if(!alive)return;alive=false;cancelAnimationFrame(raf);S.st.hp=hp;finishWalk(how)}
+  function loop(now){if(!alive)return;raf=requestAnimationFrame(loop);if(paused){last=now;return}
+    const dt=Math.min(.04,(now-last)/1000);last=now;const sp=c.speed*speedMul*(rain?1.12:1);dist+=sp*dt;
+    // 물리
+    vy+=1500*dt*(hold&&vy<0?.62:1);y+=vy*dt;if(y>=GY){y=GY;vy=0;ground=true}
+    duck=ground&&dKey;
+    const me={x:DX+12,y:y-(duck?18:36),w:46,h:duck?18:34};
+    // 엔티티
+    for(const e of ents){if(e.gone)continue;if(e.vx&&e.x-dist<VW+60)e.x+=e.vx*dt;const sx=e.x-dist;if(sx<-80){e.gone=true;continue}if(sx>VW+40)continue;
+      const r={x:sx,y:e.y,w:e.w,h:e.h};
+      if(e.t==='coin'&&rect(me,r)){e.gone=true;W.coins+=2}
+      else if(e.t==='box'&&!e.used&&vy<0&&me.y<=r.y+r.h&&me.y>=r.y+r.h-22&&me.x+me.w>r.x+4&&me.x<r.x+r.w-4){e.used=true;vy=80;boxReward()}
+      else if(e.t==='rainbow'&&rect(me,r)){e.gone=true;W.stones++;say('🌈 무지개 강아지를 만났어요! 💎 진화의 돌',2800)}
+      else if(e.dmg&&!e.hit&&rect(me,{x:r.x+4,y:r.y+2,w:r.w-8,h:r.h-2})){
+        if(e.t==='puddle'){e.hit=true;hurt(e.dmg*(rain?2:1),'물웅덩이에 첨벙!')}
+        else{e.hit=true;hurt(e.dmg,{hyd:'소화전에 쿵!',cat:'고양이랑 부딪혔어요!',bike:'자전거에 치였어요!',pigeon:'비둘기한테 쪼였어요!'}[e.t])}}}
+    if(!alive)return;
+    if(!poopDone&&dist>poopAt)poopEvent();
+    if(surp&&!surpOn&&dist>surpAt&&dist<surpAt+50)startSurprise();
+    if(surpOn&&now-surpT>(surpOn==='leash'?4000:7000))stopSurprise();
+    if(surpOn==="bigdog"){chaseX+=(18+(rain?6:0))*dt;if(chaseX>DX-40){hurt(25,'사나운 개에게 물렸어요!');chaseX=-160;stopSurprise()}}
+    if(dist>=c.len){end('done');return}
+    // 그리기
+    const shx=now<shakeT?(Math.random()-.5)*6:0;x.save();x.translate(shx,0);
+    const g=x.createLinearGradient(0,0,0,GY);g.addColorStop(0,rain?'#8fa3b8':c.sky[0]);g.addColorStop(1,rain?'#b9c6d3':c.sky[1]);x.fillStyle=g;x.fillRect(0,0,VW,VH);
+    x.font='34px serif';x.textAlign='center';x.globalAlpha=.85;for(let i=-1;i<6;i++){const fx=((i*90-(dist*.3)%90)+90)%(VW+90)-45;x.fillText(c.far[(i+Math.floor(dist*.3/90)+50)%c.far.length],fx,GY-12)}x.globalAlpha=1;
+    if(c.id===2){x.fillStyle='#8fcbef';x.fillRect(0,GY-60,VW,26);x.fillStyle='rgba(255,255,255,.5)';for(let i=0;i<8;i++)x.fillRect(((i*60-dist*.5)%VW+VW)%VW,GY-50,20,2)}
+    x.fillStyle=c.ground;x.fillRect(0,GY,VW,VH-GY);x.fillStyle=c.edge;for(let i=0;i<14;i++)x.fillRect(((i*30-dist)%VW+VW)%VW,GY,15,4);
+    const fin=c.len-dist+DX;if(fin<VW+20){x.font='40px serif';x.fillText('🏁',fin,GY-4)}
+    for(const e of ents){if(e.gone)continue;const sx=e.x-dist;if(sx<-60||sx>VW+40)continue;x.font='26px serif';
+      if(e.t==='coin'){x.font='16px serif';x.fillText('🦴',sx+8,e.y+13)}
+      else if(e.t==='box'){x.fillStyle=e.used?'#c9a27a':'#ffc94a';x.fillRect(sx,e.y,e.w,e.h);x.strokeStyle='#8a5a2b';x.lineWidth=2;x.strokeRect(sx+1,e.y+1,e.w-2,e.h-2);if(!e.used){x.fillStyle='#8a5a2b';x.font='bold 20px sans-serif';x.fillText('?',sx+14,e.y+21)}}
+      else if(e.t==='hyd'){x.fillStyle='#e8565b';x.fillRect(sx+3,e.y+6,12,24);x.fillRect(sx,e.y+12,18,6);x.beginPath();x.arc(sx+9,e.y+6,6,Math.PI,0);x.fill()}
+      else if(e.t==='puddle'){x.fillStyle=rain?'#5f9fd6':'#8cc8f2';x.beginPath();x.ellipse(sx+25,e.y+5,26,6,0,0,7);x.fill()}
+      else if(e.t==='cat')x.fillText('🐈',sx+15,e.y+22);
+      else if(e.t==='bike'){x.font='36px serif';x.fillText('🚲',sx+20,e.y+30)}
+      else if(e.t==='pigeon'){x.font='24px serif';x.fillText('🕊️',sx+14,e.y+18+Math.sin(now/120)*3)}
+      else if(e.t==='rainbow'){x.globalAlpha=.6+Math.sin(now/150)*.3;x.drawImage(RB,sx-10,e.y-10);x.globalAlpha=1;x.font='16px serif';x.fillText('✨',sx+50,e.y+4+Math.sin(now/100)*4)}}
+    if(surpOn==='bigdog')x.drawImage(BIG,chaseX,GY-88);
+    if(now-frT>(sp>200?90:130)){frT=now;fr^=1}
+    if(!(now<inv&&Math.floor(now/90)%2)){const sprite=duck?SP.duck:!ground?SP.jump:fr?SP.r1:SP.r0;x.drawImage(sprite,DX,y-56)}
+    if(rain){x.strokeStyle='rgba(255,255,255,.6)';x.lineWidth=1;for(let i=0;i<40;i++){const rx=(i*37+now*.4)%VW,ry=(i*53+now*.7)%VH;x.beginPath();x.moveTo(rx,ry);x.lineTo(rx-4,ry+10);x.stroke()}}
+    x.restore();
+    // 화면 위 정보
+    x.fillStyle='rgba(255,255,255,.85)';x.fillRect(8,8,124,14);x.fillStyle=hp>40?'#5cc6a8':'#e8565b';x.fillRect(10,10,120*hp/100,10);
+    x.fillStyle='#4a3027';x.font='11px sans-serif';x.textAlign='left';x.fillText('체력 '+Math.round(hp),12,34);
+    x.fillStyle='rgba(255,255,255,.85)';x.fillRect(VW-128,8,120,8);x.fillStyle='#ff7f50';x.fillRect(VW-127,9,118*Math.min(1,dist/c.len),6);
+    if(now<msgT){x.font='bold 14px sans-serif';x.textAlign='center';const w=x.measureText(msg).width+20;x.fillStyle='rgba(74,48,39,.85)';x.fillRect(VW/2-w/2,44,w,24);x.fillStyle='#fff';x.fillText(msg,VW/2,61)}
+    if(W)$('#wc').textContent=W.coins}
+  let dKey=false;
+  const kd=e=>{if(modalOpen)return;if(e.key===' '||e.key==='ArrowUp'){e.preventDefault();if(!e.repeat)jump()}if(e.key==='ArrowDown'){e.preventDefault();dKey=true}},
+    ku=e=>{if(e.key===' '||e.key==='ArrowUp')release();if(e.key==='ArrowDown')dKey=false};
+  document.addEventListener('keydown',kd);document.addEventListener('keyup',ku);
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();jump()});cv.addEventListener('pointerup',release);
+  const bj=$('#bj'),bd=$('#bd');bj.onpointerdown=e=>{e.preventDefault();jump()};bj.onpointerup=bj.onpointerleave=release;
+  bd.onpointerdown=e=>{e.preventDefault();dKey=true};bd.onpointerup=bd.onpointerleave=bd.onpointercancel=()=>dKey=false;
+  $('#quit').onclick=()=>end('quit');
+  W.progress=()=>Math.min(1,dist/c.len);
+  cleanup=()=>{alive=false;cancelAnimationFrame(raf);document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku)};
+  setTimeout(()=>say(d.name+': '+lineFor('walk'),2200),200);
+  raf=requestAnimationFrame(loop)};
+function finishWalk(how){if(cur!=='walking'||!W)return;const c=W.c,ratio=how==='done'?1:W.progress();
+  let coins=Math.round((c.coins*ratio+W.coins)*coinMul()),xp=Math.round(c.xp*ratio);
+  if(how==='done'&&Math.random()<c.rare[0])W.found.push(c.rare[1]);
+  if(how==='done'&&W.bag.treat){S.st.joy=clamp(S.st.joy+8,0,100)}
+  if(how==='hurt'){S.st.hp=0;S.injuredUntil=Date.now()+120000}
+  S.st.energy=clamp(S.st.energy-15,0,100);S.st.joy=clamp(S.st.joy+20*ratio,0,100);S.st.hunger=clamp(S.st.hunger-10,0,100);
+  S.inv.push(...W.found);S.stones+=W.stones;S.treats+=W.treats;addCoins(coins);
+  const w=W;W=null;cur='done';
+  modal(`<div class="em">${how==='done'?'🏁':how==='hurt'?'🏥':'🏠'}</div><h2>${how==='done'?'산책 완주!':how==='hurt'?'다쳐서 병원에 왔어요':'산책을 마쳤어요'}</h2>
+  <p class="muted">${how==='hurt'?'체력이 다 떨어졌어요. 2분(데모) 동안 치료한 뒤 다시 갈 수 있어요. ':''}간 거리 ${Math.round(ratio*100)}% · 코인 +${coins} · 경험치 +${xp}${w.treats?' · 간식 +'+w.treats:''}${w.stones?' · 💎 진화의 돌 +'+w.stones:''}</p>
+  ${w.found.length?`<div class="card" style="text-align:left;margin-top:8px"><b>주운 아이템</b><ul class="inv">${w.found.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`:''}
   <button class="btn" style="width:100%;margin-top:12px">집으로</button>`,(m,close)=>m.querySelector('button').onclick=()=>{close();addXP(xp);go('home')})}
+function info(em,title,txt){return new Promise(res=>modal(`<div class="em">${em}</div><h2>${title}</h2><p class="muted">${txt}</p><button class="btn" style="width:100%">확인</button>`,(m,close)=>m.querySelector('button').onclick=()=>{close();res()}))}
 
-/* ---------- 놀이(미니게임) ---------- */
-const GAMES=[['pm','🐶','멍멍 짝꿍 찾기','같은 친구 3개를 이어 맞춰요'],['bb','🏠','멍블록 하우스','블록을 쌓아 개집을 지어요'],['pd','💩','뿌직 피하기','떨어지는 응가를 피해요']];
-screens.games=()=>{app.innerHTML=`<div class="top"><h2 class="grow">놀이터</h2><span class="pill">🪙 ${S.coins}</span></div>
-  <p class="muted" style="margin:0 16px 10px">산책 사이에 쉬어 가요. 점수만큼 코인과 경험치를 받아요.</p>
-  <div style="display:grid;gap:10px;padding:0 16px">${GAMES.map(([k,ic,t,s])=>`<div class="card course"><div class="ic" style="background:#ffe6d4">${ic}</div><div><h3>${t}</h3><span class="muted">${s}</span></div><button class="btn" data-g="${k}" style="min-height:44px">하기</button></div>`).join('')}</div>`;
+/* ---------- 놀이(미니게임): 게임마다 단계가 있고, 깨면 다음 단계가 더 어려워요 ---------- */
+const GAMES=[['pm','🐶','멍멍 짝꿍 찾기','정해진 횟수 안에 목표 점수 달성',1],['pd','💩','뿌직 피하기','45초 동안 응가 소나기에서 버티기',1],
+ ['bb','🏠','멍블록 하우스','목표 층수만큼 개집 쌓기',2],['tc','🍖','간식 받기','간식만 받고, 강아지에게 위험한 음식은 피하기',3],['fr','🥏','원반 잡기','날아오는 원반을 딱 맞춰 점프',5]];
+const mgLv=k=>S.mg[k]||1;
+screens.games=()=>{app.innerHTML=`<div class="top"><h2 class="grow">놀이터</h2><span class="pill">🪙 ${S.coins}</span><span class="pill">🦴 ${S.treats}</span></div>
+  <p class="muted" style="margin:0 16px 10px">단계를 깨면 다음 단계가 열리고 점점 어려워져요. 레벨이 오르면 새 놀이가 생겨요.</p>
+  <div style="display:grid;gap:10px;padding:0 16px">${GAMES.map(([k,ic,t,s,lv])=>{const lock=S.lv<lv;return `<div class="card course" style="${lock?'opacity:.55':''}"><div class="ic" style="background:#ffe6d4">${lock?'🔒':ic}</div><div><h3>${t}${lock?'':' · '+mgLv(k)+'단계'}</h3><span class="muted">${lock?'Lv.'+lv+'부터 열려요':s}</span></div>${lock?'':`<button class="btn" data-g="${k}" style="min-height:44px">하기</button>`}</div>`}).join('')}</div>`;
   app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>go('g-'+b.dataset.g))};
-function gameOver(name,score,coins,xp,extra=''){addCoins(coins);modal(`<div class="em">🏆</div><h2>${name} 끝!</h2><p class="big" style="margin:6px 0">${score.toLocaleString()}</p><p class="muted">${extra}코인 +${coins} · 경험치 +${xp}</p>
-  <div class="grid2" style="margin-top:12px"><button class="btn ghost" id="a">놀이터로</button><button class="btn" id="b">한 번 더</button></div>`,(m,close)=>{
+function gameEnd(k,name,score,clear,extra=''){const lv=mgLv(k);let coins=Math.round((Math.floor(score/40)+(clear?15+lv*5:0))*coinMul()),xp=Math.min(60,Math.floor(score/30)+(clear?10+lv*3:0)),tr=clear&&Math.random()<.5?1:0;
+  if(clear){S.mg[k]=lv+1}S.treats+=tr;addCoins(coins);
+  modal(`<div class="em">${clear?'🏆':'😢'}</div><h2>${name} ${lv}단계 ${clear?'클리어!':'실패'}</h2><p class="big" style="margin:6px 0">${score.toLocaleString()}</p>
+  <p class="muted">${extra}코인 +${coins} · 경험치 +${xp}${tr?' · 간식 +1':''}${clear?'<br>다음은 '+(lv+1)+'단계, 더 어려워져요!':'<br>조금만 더 하면 깰 수 있어요!'}</p>
+  <div class="grid2" style="margin-top:12px"><button class="btn ghost" id="a">놀이터로</button><button class="btn" id="b">${clear?'다음 단계':'다시 도전'}</button></div>`,(m,close)=>{
   m.querySelector('#a').onclick=()=>{close();addXP(xp);go('games')};m.querySelector('#b').onclick=()=>{close();addXP(xp);go(cur)}})}
+const topBar=(title,pills)=>`<div class="top"><button class="btn ghost" id="bk" style="min-height:40px;padding:6px 12px">←</button><h2 class="grow">${title}</h2>${pills}</div>`;
 
-/* 멍멍 짝꿍 찾기 (매치3) */
-screens['g-pm']=()=>{const N=7,T=['🐶','🦴','🎾','🍖','🐾'];let g=[],sel=-1,moves=20,score=0,busy=false,alive=true;
-  app.innerHTML=`<div class="top"><button class="btn ghost" id="bk" style="min-height:40px;padding:6px 12px">←</button><h2 class="grow">멍멍 짝꿍 찾기</h2><span class="pill">남은 횟수 <b id="mv">20</b></span><span class="pill">⭐ <b id="sc">0</b></span></div>
-  <div class="pm" id="pm"></div><p class="muted" style="margin:0 16px">이웃한 두 칸을 차례로 눌러 자리를 바꿔요. 같은 그림 3개가 줄을 서면 사라져요.</p>`;
+/* 멍멍 짝꿍 찾기 (매치3): 단계마다 목표 점수↑, 횟수↓, 3단계부터 그림 6종, 5단계부터 움직일 수 없는 돌 */
+screens['g-pm']=()=>{const lv=mgLv('pm'),N=7,T=['🐶','🦴','🎾','🍖','🐾','🍗'].slice(0,lv>=3?6:5),goal=500+(lv-1)*320;let moves=Math.max(12,20-lv),g=[],sel=-1,score=0,busy=false,alive=true,done=false;
+  app.innerHTML=topBar('멍멍 짝꿍 찾기 '+lv+'단계',`<span class="pill">횟수 <b id="mv"></b></span>`)+`<div class="bars" style="margin:6px 16px"><div class="bar"><span>목표 ${goal}</span><span class="t"><i id="gb" style="background:#ffc94a;width:0"></i></span><b id="sc">0</b></div></div>
+  <div class="pm" id="pm"></div><p class="muted" style="margin:0 16px">이웃한 두 칸을 바꿔 같은 그림 3개를 맞춰요. 4개 이상, 연속으로 터지면 점수가 커요.${lv>=5?' 🪨 돌은 움직일 수 없어요.':''}</p>`;
   const pm=$('#pm');cleanup=()=>{alive=false};$('#bk').onclick=()=>go('games');
-  const at=(r,c)=>g[r*N+c];
+  const at=(r,c)=>g[r*N+c],ROCK='🪨';
   do{g=Array.from({length:N*N},()=>rnd(T))}while(find().size);
-  function find(){const s=new Set();for(let r=0;r<N;r++)for(let c=0;c<N;c++){const v=at(r,c);if(!v)continue;
+  if(lv>=5)for(let i=0;i<Math.min(6,lv-3);i++)g[7+Math.floor(Math.random()*35)]=ROCK;
+  function find(){const s=new Set();for(let r=0;r<N;r++)for(let c=0;c<N;c++){const v=at(r,c);if(!v||v===ROCK)continue;
     if(c<N-2&&at(r,c+1)===v&&at(r,c+2)===v){let k=c;while(k<N&&at(r,k)===v){s.add(r*N+k);k++}}
     if(r<N-2&&at(r+1,c)===v&&at(r+2,c)===v){let k=r;while(k<N&&at(k,c)===v){s.add(k*N+c);k++}}}return s}
-  const draw=(pop)=>{pm.innerHTML=g.map((v,i)=>`<div data-i="${i}" class="${i===sel?'sel':''} ${pop&&pop.has(i)?'pop':''}">${v||''}</div>`).join('');$('#mv').textContent=moves;$('#sc').textContent=score};
-  async function resolve(){let combo=1,m;while(alive&&(m=find()).size){draw(m);await sleep(230);m.forEach(i=>g[i]=null);score+=m.size*10*combo;combo++;
-    for(let c=0;c<N;c++){const col=[];for(let r=N-1;r>=0;r--)if(at(r,c))col.push(at(r,c));for(let r=N-1,k=0;r>=0;r--,k++)g[r*N+c]=col[k]||rnd(T)}
-    draw();await sleep(180)}}
-  pm.onclick=async e=>{const d=e.target.closest('[data-i]');if(!d||busy||moves<=0)return;const i=+d.dataset.i;
+  const draw=pop=>{pm.innerHTML=g.map((v,i)=>`<div data-i="${i}" class="${i===sel?'sel':''} ${pop&&pop.has(i)?'pop':''}" style="${v===ROCK?'background:#e2d6cc':''}">${v||''}</div>`).join('');$('#mv').textContent=moves;$('#sc').textContent=score;$('#gb').style.width=Math.min(100,score/goal*100)+'%'};
+  async function resolve(){let combo=1,m;while(alive&&(m=find()).size){draw(m);await sleep(220);m.forEach(i=>g[i]=null);score+=m.size*10*combo*(m.size>=4?2:1);combo++;
+    for(let c=0;c<N;c++){for(let r=N-1;r>=0;r--){if(at(r,c)!==null)continue;let k=r-1;while(k>=0&&(at(k,c)===null))k--;
+      if(k>=0&&at(k,c)!==ROCK){g[r*N+c]=at(k,c);g[k*N+c]=null}else if(k<0||at(k,c)===ROCK){g[r*N+c]=rnd(T)}}}
+    draw();await sleep(170)}}
+  const finish=()=>{if(done||!alive)return;done=true;gameEnd('pm','멍멍 짝꿍 찾기',score,score>=goal,score>=goal&&moves?'남은 횟수 보너스 '+moves*20+' · ':'')};
+  pm.onclick=async e=>{const el=e.target.closest('[data-i]');if(!el||busy||done)return;const i=+el.dataset.i;if(g[i]===ROCK)return;
     if(sel<0){sel=i;draw();return}
     const a=sel;sel=-1;const ra=Math.floor(a/N),ca=a%N,rb=Math.floor(i/N),cb=i%N;
     if(Math.abs(ra-rb)+Math.abs(ca-cb)!==1){sel=i;draw();return}
-    busy=true;[g[a],g[i]]=[g[i],g[a]];draw();await sleep(150);
+    busy=true;[g[a],g[i]]=[g[i],g[a]];draw();await sleep(140);
     if(!find().size){[g[a],g[i]]=[g[i],g[a]];draw();busy=false;return}
     moves--;await resolve();busy=false;draw();
-    if(moves<=0&&alive)gameOver('멍멍 짝꿍 찾기',score,Math.floor(score/40),Math.min(40,Math.floor(score/30)))};
+    if(score>=goal){score+=moves*20;finish()}else if(moves<=0)finish()};
   draw()};
 
-/* 멍블록 하우스 (블록 쌓기) */
-screens['g-bb']=()=>{const C=10,R=18,Z=22;const SH=[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[0,1,1],[1,1,0]],[[1,1,0],[0,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]]];
-  const COL=['#7cc7f2','#ffc94a','#c79be8','#5cc6a8','#ff8f8f','#5b8def','#ff9f6e'];
-  app.innerHTML=`<div class="top"><button class="btn ghost" id="bk" style="min-height:40px;padding:6px 12px">←</button><h2 class="grow">멍블록 하우스</h2><span class="pill">🏠 <b id="fl">0</b>층</span><span class="pill">⭐ <b id="sc">0</b></span></div>
+/* 멍블록 하우스: 단계마다 목표 층↑, 시작 속도↑, 3단계부터 바닥에서 블록이 솟아올라요 */
+screens['g-bb']=()=>{const lv=mgLv('bb'),C=10,R=18,Z=22,goal=4+(lv-1)*2;const SH=[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[0,1,1],[1,1,0]],[[1,1,0],[0,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]]];
+  const COL=['#7cc7f2','#ffc94a','#c79be8','#5cc6a8','#ff8f8f','#5b8def','#ff9f6e','#a89a8e'];
+  app.innerHTML=topBar('멍블록 '+lv+'단계',`<span class="pill">🏠 <b id="fl">0</b>/${goal}층</span><span class="pill">⭐ <b id="sc">0</b></span>`)+`
   <div class="gamebox" style="max-width:250px;margin:8px auto"><canvas id="cv" width="${C*Z}" height="${R*Z}"></canvas></div>
-  <div class="pad4"><button class="btn ghost" data-k="l">◀</button><button class="btn ghost" data-k="r">▶</button><button class="btn ghost" data-k="t">↻</button><button class="btn" data-k="d">▼</button></div>`;
-  const cv=$('#cv'),x=cv.getContext('2d');let b=Array.from({length:R},()=>Array(C).fill(0)),p,score=0,lines=0,over=false;
+  <div class="pad4"><button class="btn ghost" data-k="l">◀</button><button class="btn ghost" data-k="r">▶</button><button class="btn ghost" data-k="t">↻</button><button class="btn" data-k="d">▼</button></div>
+  <p class="muted" style="margin:0 16px">${lv>=3?'⚠️ 가끔 바닥에서 블록 줄이 솟아올라요! ':''}목표 층수를 채우면 클리어예요.</p>`;
+  const cv=$('#cv'),x=cv.getContext('2d');let b=Array.from({length:R},()=>Array(C).fill(0)),p,score=0,lines=0,over=false,ended=false;
   const rot=m=>m[0].map((_,i)=>m.map(r=>r[i]).reverse());
   const fits=(m,px,py)=>m.every((r,j)=>r.every((v,i)=>!v||(px+i>=0&&px+i<C&&py+j<R&&(py+j<0||!b[py+j][px+i]))));
-  const spawn=()=>{const k=Math.floor(Math.random()*7);p={m:SH[k],c:k+1,x:3,y:-1};if(!fits(p.m,p.x,p.y+1)){over=true}};
+  const spawn=()=>{const k=Math.floor(Math.random()*7);p={m:SH[k],c:k+1,x:3,y:-1};if(!fits(p.m,p.x,p.y+1))over=true};
   const cell=(i,j,c)=>{x.fillStyle=COL[c-1];x.fillRect(i*Z+1,j*Z+1,Z-2,Z-2);x.fillStyle='rgba(255,255,255,.45)';x.fillRect(i*Z+3,j*Z+3,Z-6,4);x.fillStyle='rgba(0,0,0,.12)';x.fillRect(i*Z+1,j*Z+Z-5,Z-2,3)};
   const draw=()=>{x.fillStyle='#fff6ee';x.fillRect(0,0,cv.width,cv.height);x.strokeStyle='#f3e2d4';for(let i=1;i<C;i++){x.beginPath();x.moveTo(i*Z,0);x.lineTo(i*Z,R*Z);x.stroke()}
     b.forEach((r,j)=>r.forEach((v,i)=>v&&cell(i,j,v)));if(p)p.m.forEach((r,j)=>r.forEach((v,i)=>v&&p.y+j>=0&&cell(p.x+i,p.y+j,p.c)));$('#sc').textContent=score;$('#fl').textContent=lines};
   const lock=()=>{p.m.forEach((r,j)=>r.forEach((v,i)=>{if(v&&p.y+j>=0)b[p.y+j][p.x+i]=p.c;else if(v)over=true}));
     let n=0;b=b.filter(r=>{if(r.every(v=>v)){n++;return false}return true});while(b.length<R)b.unshift(Array(C).fill(0));
-    if(n){lines+=n;score+=[0,100,300,500,800][n];toast(n>1?n+'줄 한 번에! 멋진 개집이에요':'한 층 완성!')}spawn()};
-  const step=()=>{if(over)return end();if(fits(p.m,p.x,p.y+1))p.y++;else lock();draw();if(over)end()};
-  const act=k=>{if(over||!p)return;if(k==='l'&&fits(p.m,p.x-1,p.y))p.x--;if(k==='r'&&fits(p.m,p.x+1,p.y))p.x++;
+    if(n){lines+=n;score+=[0,100,300,500,800][n]*lv;toast(n>1?n+'줄 한 번에!':'한 층 완성!')}if(lines>=goal){end(true);return}spawn()};
+  const rise=()=>{if(over||ended)return;const hole=Math.floor(Math.random()*C);b.shift();b.push(Array.from({length:C},(_,i)=>i===hole?0:8));if(p&&!fits(p.m,p.x,p.y))p.y--;toast('⚠️ 바닥이 솟아올랐어요!');draw()};
+  const step=()=>{if(over)return end(false);if(fits(p.m,p.x,p.y+1))p.y++;else lock();if(!ended)draw();if(over)end(false)};
+  const act=k=>{if(over||!p||ended)return;if(k==='l'&&fits(p.m,p.x-1,p.y))p.x--;if(k==='r'&&fits(p.m,p.x+1,p.y))p.x++;
     if(k==='t'){const m=rot(p.m);for(const o of [0,-1,1,-2,2])if(fits(m,p.x+o,p.y)){p.m=m;p.x+=o;break}}
-    if(k==='d'){if(fits(p.m,p.x,p.y+1)){p.y++;score+=1}else lock()}draw()};
-  let speed=650,iv=setInterval(step,speed),ended=false;
-  function end(){if(ended)return;ended=true;clearInterval(iv);gameOver('멍블록 하우스',score,lines*5+Math.floor(score/100),Math.min(40,lines*6+5),'개집 '+lines+'층 · ')}
+    if(k==='d'){if(fits(p.m,p.x,p.y+1)){p.y++;score+=1}else lock()}if(!ended)draw()};
+  const base=Math.max(170,620-(lv-1)*70);let speed=base,iv=setInterval(step,speed),ri=lv>=3?setInterval(rise,Math.max(9000,22000-lv*2000)):null;
+  function end(win){if(ended)return;ended=true;clearInterval(iv);clearInterval(ri);gameEnd('bb','멍블록 하우스',score,win,'개집 '+lines+'층 · ')}
   const key=e=>{const m={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'t',ArrowDown:'d'}[e.key];if(m){e.preventDefault();act(m)}};document.addEventListener('keydown',key);
   let tx,ty;cv.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
   cv.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)<20&&Math.abs(dy)<20)act('t');else if(Math.abs(dx)>Math.abs(dy))act(dx>0?'r':'l');else if(dy>0)act('d')});
   app.querySelectorAll('[data-k]').forEach(bt=>bt.onclick=()=>act(bt.dataset.k));
   $('#bk').onclick=()=>go('games');
-  const sp=setInterval(()=>{if(speed>220&&lines>0){speed=Math.max(220,650-lines*35);clearInterval(iv);if(!over)iv=setInterval(step,speed)}},3000);
-  cleanup=()=>{ended=true;clearInterval(iv);clearInterval(sp);document.removeEventListener('keydown',key)};
+  const sp=setInterval(()=>{const ns=Math.max(130,base-lines*45);if(ns!==speed&&!ended){speed=ns;clearInterval(iv);iv=setInterval(step,speed)}},2000);
+  cleanup=()=>{ended=true;clearInterval(iv);clearInterval(sp);clearInterval(ri);document.removeEventListener('keydown',key)};
   spawn();draw()};
 
-/* 뿌직 피하기 */
-screens['g-pd']=()=>{const Wd=320,Ht=440;
-  app.innerHTML=`<div class="top"><button class="btn ghost" id="bk" style="min-height:40px;padding:6px 12px">←</button><h2 class="grow">뿌직 피하기</h2><span class="pill" id="lf">❤️❤️❤️</span><span class="pill">⭐ <b id="sc">0</b></span></div>
+/* 떨어지는 물건 피하기·받기 공통 엔진 (뿌직 피하기, 간식 받기) */
+function fallGame(k,cfg){const lv=mgLv(k),Wd=320,Ht=440,TL=cfg.time;
+  app.innerHTML=topBar(cfg.title+' '+lv+'단계',`<span class="pill" id="lf">❤️❤️❤️</span><span class="pill">⏱ <b id="tl">${TL}</b></span>`)+`
   <div class="gamebox"><canvas id="cv" width="${Wd}" height="${Ht}"></canvas></div>
   <div class="grid2" style="margin:10px 16px"><button class="btn ghost" id="L">◀ 왼쪽</button><button class="btn ghost" id="R">오른쪽 ▶</button></div>
-  <p class="muted" style="margin:0 16px">화면을 끌거나 버튼을 눌러 움직여요. 황금 뼈다귀는 +50점!</p>`;
-  const cv=$('#cv'),x=cv.getContext('2d');const sp=[0,1].map(f=>{const c=document.createElement('canvas');drawDog(c,S.dog,{s:2,frame:f,walk:true,stage:stageOf(),collar:tier()[2]});return c});
-  let px=Wd/2,tgt=px,dir=1,items=[],lives=3,t0=performance.now(),last=t0,spawnT=0,bonus=0,inv=0,raf,alive=true,hold=0,fr=0;
-  const poop=(X,Y,r)=>{x.fillStyle='#8b5a2b';[[0,r*.55,r],[0,0,r*.75],[0,-r*.5,r*.5]].forEach(([a,b2,rr])=>{x.beginPath();x.ellipse(X+a,Y+b2,rr,rr*.62,0,0,7);x.fill()});
-    x.fillStyle='#fff';x.fillRect(X-r*.4,Y+r*.25,3,3);x.fillRect(X+r*.2,Y+r*.25,3,3);x.fillStyle='rgba(255,255,255,.35)';x.fillRect(X-r*.3,Y-r*.6,r*.4,2)};
-  const bone=(X,Y)=>{x.fillStyle='#f2b705';x.fillRect(X-10,Y-3,20,6);[[-10,-4],[-10,4],[10,-4],[10,4]].forEach(([a,b2])=>{x.beginPath();x.arc(X+a,Y+b2,4.5,0,7);x.fill()})};
-  function loop(now){if(!alive)return;const dt=Math.min(50,now-last)/1000;last=now;const el=(now-t0)/1000;
-    if(hold)tgt=clamp(tgt+hold*260*dt,30,Wd-30);const dx=tgt-px;if(Math.abs(dx)>1)dir=dx>0?1:-1;px+=dx*Math.min(1,dt*10);
-    spawnT-=dt;if(spawnT<=0){spawnT=Math.max(.22,.9-el*.02);const gold=Math.random()<.08;items.push({x:20+Math.random()*(Wd-40),y:-20,v:120+el*6+Math.random()*60,r:gold?10:11+Math.random()*5,gold})}
-    items.forEach(i=>i.y+=i.v*dt);
-    const hx=px-22,hy=Ht-58,hw=44,hh=40;
-    items=items.filter(i=>{if(i.y-i.r<hy+hh&&i.y+i.r>hy&&i.x+i.r>hx&&i.x-i.r<hx+hw){if(i.gold){bonus+=50;toast('황금 뼈다귀! +50');return false}
-      if(now>inv){lives--;inv=now+1000;$('#lf').textContent='❤️'.repeat(Math.max(0,lives))+'🤍'.repeat(3-Math.max(0,lives))}return false}return i.y<Ht+30});
-    const score=Math.floor(el*10)+bonus;$('#sc').textContent=score;
-    x.fillStyle='#d9f0ff';x.fillRect(0,0,Wd,Ht);x.fillStyle='#bfe3a6';x.fillRect(0,Ht-26,Wd,26);x.fillStyle='#a5d48a';for(let i=0;i<Wd;i+=16)x.fillRect(i,Ht-26,8,4);
-    items.forEach(i=>i.gold?bone(i.x,i.y):poop(i.x,i.y,i.r));
-    fr=(Math.floor(now/180))%2;if(!(now<inv&&Math.floor(now/90)%2)){x.save();if(dir<0){x.translate(px,0);x.scale(-1,1);x.translate(-px,0)}x.drawImage(sp[fr],px-44,Ht-70);x.restore()}
-    if(lives<=0){alive=false;gameOver('뿌직 피하기',score,Math.floor(score/20),Math.min(40,Math.floor(score/15)),Math.floor(el)+'초 버팀 · ');return}
+  <p class="muted" style="margin:0 16px">${cfg.help(lv)}</p>`;
+  const cv=$('#cv'),x=cv.getContext('2d');const sp=[0,1].map(f=>{const c=document.createElement('canvas');drawDog(c,S.dog,{s:2,frame:f,walk:true,stage:stageOf(),collar:tier()[2],t:f*160});return c});
+  let px=Wd/2,tgt=px,dir=1,items=[],lives=3,t0=performance.now(),last=t0,spawnT=.5,score=0,inv=0,raf,alive=true,hold=0,burst=0,burstAt=8+Math.random()*12,warn=0,msg='',msgT=0;
+  const say=(t,ms=1500)=>{msg=t;msgT=performance.now()+ms};
+  const hearts=()=>$('#lf').textContent='❤️'.repeat(Math.max(0,lives))+'🤍'.repeat(3-Math.max(0,lives));
+  function loop(now){if(!alive)return;const dt=Math.min(50,now-last)/1000;last=now;const el=(now-t0)/1000,left=Math.max(0,TL-el);$('#tl').textContent=Math.ceil(left);
+    if(hold)tgt=clamp(tgt+hold*300*dt,30,Wd-30);const dx=tgt-px;if(Math.abs(dx)>1)dir=dx>0?1:-1;px+=dx*Math.min(1,dt*10);
+    // 예기치 못한 순간: 몇 초 동안 한꺼번에 쏟아져요
+    if(!burst&&el>burstAt-1.2&&!warn){warn=now;say(cfg.burstMsg,1300)}
+    if(!burst&&el>burstAt){burst=now;burstAt=el+10+Math.random()*10;warn=0}
+    if(burst&&now-burst>2500)burst=0;
+    spawnT-=dt*(burst?3:1);if(spawnT<=0){spawnT=Math.max(cfg.minGap,cfg.gap(lv)-el*.012);items.push(cfg.make(lv,el,Wd))}
+    items.forEach(i=>{i.y+=i.v*dt;if(i.zig)i.x=i.x0+Math.sin((now-i.t)/260)*i.zig});
+    const hx=px-24,hy=Ht-58,hw=48,hh=40;
+    items=items.filter(i=>{if(i.y-i.r<hy+hh&&i.y+i.r>hy&&i.x+i.r>hx&&i.x-i.r<hx+hw){const res=cfg.hit(i);
+        if(res.score)score+=res.score;if(res.say)say(res.say);if(res.hurt&&now>inv){lives--;inv=now+900;hearts()}return false}
+      if(i.y>Ht+20){const m=cfg.miss&&cfg.miss(i);if(m)score+=m;return false}return true});
+    score=Math.max(0,score);
+    x.fillStyle=burst?'#ffe0d6':'#d9f0ff';x.fillRect(0,0,Wd,Ht);x.fillStyle='#bfe3a6';x.fillRect(0,Ht-26,Wd,26);x.fillStyle='#a5d48a';for(let i=0;i<Wd;i+=16)x.fillRect(i,Ht-26,8,4);
+    items.forEach(i=>cfg.draw(x,i));
+    if(!(now<inv&&Math.floor(now/90)%2)){const fr=Math.floor(now/160)%2;x.save();if(dir<0){x.translate(px,0);x.scale(-1,1);x.translate(-px,0)}x.drawImage(sp[fr],px-44,Ht-70);x.restore();if(cfg.bowl){x.font='22px serif';x.textAlign='center';x.fillText('🥣',px+dir*24,Ht-38)}}
+    x.fillStyle='#4a3027';x.font='bold 16px sans-serif';x.textAlign='left';x.fillText('⭐ '+score+(cfg.goal?' / '+cfg.goal(lv):''),10,24);
+    if(now<msgT){x.textAlign='center';x.font='bold 15px sans-serif';const w=x.measureText(msg).width+20;x.fillStyle='rgba(74,48,39,.85)';x.fillRect(Wd/2-w/2,40,w,26);x.fillStyle='#fff';x.fillText(msg,Wd/2,58)}
+    if(lives<=0){alive=false;gameEnd(k,cfg.title,score,false,Math.floor(el)+'초 버팀 · ');return}
+    if(left<=0){alive=false;const win=cfg.goal?score>=cfg.goal(lv):true;gameEnd(k,cfg.title,score+(win&&!cfg.goal?lives*50:0),win,win&&!cfg.goal?'남은 하트 보너스 '+lives*50+' · ':'');return}
     raf=requestAnimationFrame(loop)}
   const pos=e=>{const r=cv.getBoundingClientRect();tgt=clamp((e.clientX-r.left)/r.width*Wd,30,Wd-30)};
   cv.addEventListener('pointerdown',e=>{pos(e);cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')pos(e)});
@@ -827,7 +968,68 @@ screens['g-pd']=()=>{const Wd=320,Ht=440;
   const key=e=>{if(e.key==='ArrowLeft')hold=-1;if(e.key==='ArrowRight')hold=1},ku=()=>hold=0;document.addEventListener('keydown',key);document.addEventListener('keyup',ku);
   $('#bk').onclick=()=>go('games');
   cleanup=()=>{alive=false;cancelAnimationFrame(raf);document.removeEventListener('keydown',key);document.removeEventListener('keyup',ku)};
+  raf=requestAnimationFrame(loop)}
+function drawPoop(x,X,Y,r){x.fillStyle='#8b5a2b';[[0,r*.55,r],[0,0,r*.75],[0,-r*.5,r*.5]].forEach(([a,b2,rr])=>{x.beginPath();x.ellipse(X+a,Y+b2,rr,rr*.62,0,0,7);x.fill()});
+  x.fillStyle='#fff';x.fillRect(X-r*.4,Y+r*.25,3,3);x.fillRect(X+r*.2,Y+r*.25,3,3)}
+screens['g-pd']=()=>fallGame('pd',{title:'뿌직 피하기',time:45,minGap:.13,burstMsg:'⚠️ 응가 소나기가 온다!',
+  help:lv=>`45초 동안 버티면 클리어! 하트 3개를 다 잃으면 실패예요. 황금 뼈다귀는 +50점.${lv>=2?' 💩 지그재그 응가 주의!':''}${lv>=3?' 💥 큰 응가는 빨라요!':''}`,
+  gap:lv=>Math.max(.28,.8-lv*.08),
+  make:(lv,el,Wd)=>{const r=Math.random(),gold=r<.07,big=lv>=3&&r>.85,x0=20+Math.random()*(Wd-40);
+    return{x:x0,x0,y:-20,t:performance.now(),v:(150+lv*28+el*4+Math.random()*60)*(big?1.4:1),r:gold?10:big?19:11+Math.random()*5,gold,zig:lv>=2&&!gold&&Math.random()<.3?28+lv*4:0}},
+  hit:i=>i.gold?{score:50,say:'황금 뼈다귀! +50'}:{hurt:true,say:'으악, 응가!'},miss:i=>i.gold?0:2,
+  draw:(x,i)=>{if(i.gold){x.fillStyle='#f2b705';x.fillRect(i.x-10,i.y-3,20,6);[[-10,-4],[-10,4],[10,-4],[10,4]].forEach(([a,b])=>{x.beginPath();x.arc(i.x+a,i.y+b,4.5,0,7);x.fill()})}else drawPoop(x,i.x,i.y,i.r)}});
+screens['g-tc']=()=>{const BAD=[['🍫','초콜릿은 강아지에게 위험해요!'],['🍇','포도는 강아지에게 위험해요!'],['🧅','양파는 강아지에게 위험해요!']],GOOD=[['🦴',10],['🍖',15],['🥕',5],['🍠',8]];
+  fallGame('tc',{title:'간식 받기',time:40,minGap:.2,bowl:true,burstMsg:'⚠️ 간식이 쏟아진다! 나쁜 음식 조심',goal:lv=>150+(lv-1)*90,
+  help:lv=>`40초 안에 목표 점수만큼 간식을 받아요. 🍫🍇🧅는 강아지에게 위험한 음식이라 받으면 하트가 줄어요.`,
+  gap:lv=>Math.max(.3,.7-lv*.05),
+  make:(lv,el,Wd)=>{const bad=Math.random()<Math.min(.45,.22+lv*.04),it=bad?rnd(BAD):rnd(GOOD),x0=20+Math.random()*(Wd-40);
+    return{x:x0,x0,y:-20,t:performance.now(),v:130+lv*22+el*3+Math.random()*50,r:13,bad,e:it[0],pt:bad?0:it[1],tip:bad?it[1]:'',zig:lv>=3&&Math.random()<.25?24:0}},
+  hit:i=>i.bad?{hurt:true,score:-20,say:i.tip}:{score:i.pt},miss:i=>i.bad?3:0,
+  draw:(x,i)=>{x.font='26px serif';x.textAlign='center';x.fillText(i.e,i.x,i.y+9)}})};
+
+/* 원반 잡기: 원반이 날아올 때 딱 맞춰 점프. 단계마다 빨라지고, 바람에 휘고, 잡는 칸이 좁아져요 */
+screens['g-fr']=()=>{const lv=mgLv('fr'),Wd=340,Ht=300,GY=250,TOT=10,goal=Math.min(9,5+Math.floor((lv-1)/1.5));
+  app.innerHTML=topBar('원반 잡기 '+lv+'단계',`<span class="pill">🥏 <b id="n">0</b>/${TOT}</span><span class="pill">잡음 <b id="ok">0</b>/${goal}</span>`)+`
+  <div class="gamebox"><canvas id="cv" width="${Wd}" height="${Ht}"></canvas></div>
+  <div style="margin:10px 16px"><button class="btn" id="jp" style="width:100%;min-height:64px;font-size:20px">⬆ 점프!</button></div>
+  <p class="muted" style="margin:0 16px">원반이 강아지 머리 위 초록 칸에 왔을 때 점프해요. 가운데일수록 점수가 높아요. ${goal}개 이상 잡으면 클리어!${lv>=2?' 🌬️ 바람이 불면 원반이 휘어요.':''}</p>`;
+  const cv=$('#cv'),x=cv.getContext('2d');const DX=230,sp=document.createElement('canvas');drawDog(sp,S.dog,{s:2,stage:stageOf(),collar:tier()[2],flip:true,happy:true});
+  const spJ=document.createElement('canvas');drawDog(spJ,S.dog,{s:2,stage:stageOf(),collar:tier()[2],flip:true,pose:'beg'});
+  let n=0,ok=0,score=0,disc=null,jumpT=0,raf,alive=true,last=performance.now(),msg='',msgT=0,wait=900;
+  const zoneW=Math.max(22,60-lv*6),say=(t,ms=1100)=>{msg=t;msgT=performance.now()+ms};
+  const throwD=()=>{n++;$('#n').textContent=n;const sp=210+lv*35+Math.random()*40,wind=lv>=2&&Math.random()<.45?(Math.random()<.5?-1:1)*(40+lv*12):0;
+    disc={x:-20,y:120+Math.random()*30,vx:sp,vy:(Math.random()-.5)*30,wind,done:false};if(wind)say(wind>0?'🌬️ 바람이 아래로!':'🌬️ 바람이 위로!',900)};
+  const zoneY=GY-118,zoneX=DX+8;
+  function jump(){if(!alive||jumpT>performance.now())return;jumpT=performance.now()+520;if(!disc||disc.done)return;
+    const dx=disc.x-(zoneX+20),dy=disc.y-zoneY;if(Math.abs(dx)<zoneW/2&&Math.abs(dy)<28){disc.done=true;ok++;const p=Math.round(100-Math.abs(dx)/(zoneW/2)*60);score+=p;$('#ok').textContent=ok;say(p>85?'완벽해요! +'+p:'잡았다! +'+p);S.st.joy=clamp(S.st.joy+1,0,100)}}
+  function loop(now){if(!alive)return;const dt=Math.min(.04,(now-last)/1000);last=now;
+    if(!disc||disc.done||disc.x>Wd+30){if(disc&&!disc.done&&disc.x>Wd+30){say('놓쳤어요…');disc=null}if(disc&&disc.done){disc.x+=0}
+      wait-=dt*1000;if(wait<=0){if(n>=TOT){alive=false;gameEnd('fr','원반 잡기',score,ok>=goal,ok+'개 잡음 · ');return}disc=null;throwD();wait=1000}}
+    if(disc&&!disc.done){disc.vy+=disc.wind*dt;disc.x+=disc.vx*dt;disc.y+=disc.vy*dt;disc.y=clamp(disc.y,40,GY-40)}
+    x.fillStyle='#d9f0ff';x.fillRect(0,0,Wd,Ht);x.fillStyle='#bfe3a6';x.fillRect(0,GY,Wd,Ht-GY);
+    x.fillStyle='rgba(92,198,168,.35)';x.fillRect(zoneX+20-zoneW/2,zoneY-28,zoneW,56);x.strokeStyle='#5cc6a8';x.setLineDash([4,4]);x.strokeRect(zoneX+20-zoneW/2,zoneY-28,zoneW,56);x.setLineDash([]);
+    const jy=jumpT>now?Math.sin((1-(jumpT-now)/520)*Math.PI)*70:0;x.drawImage(jy>4?spJ:sp,DX-20,GY-56-jy);
+    if(disc){x.save();x.translate(disc.x,disc.done?GY-90-jy:disc.y);x.fillStyle='#ff7f50';x.beginPath();x.ellipse(0,0,16,6,disc.done?0:Math.sin(now/60)*.3,0,7);x.fill();x.fillStyle='#ffb08a';x.beginPath();x.ellipse(0,-1,9,3,0,0,7);x.fill();x.restore()}
+    x.fillStyle='#4a3027';x.font='bold 16px sans-serif';x.textAlign='left';x.fillText('⭐ '+score,10,24);
+    if(now<msgT){x.textAlign='center';x.font='bold 15px sans-serif';const w=x.measureText(msg).width+20;x.fillStyle='rgba(74,48,39,.85)';x.fillRect(Wd/2-w/2,36,w,26);x.fillStyle='#fff';x.fillText(msg,Wd/2,54)}
+    raf=requestAnimationFrame(loop)}
+  $('#jp').onpointerdown=e=>{e.preventDefault();jump()};cv.addEventListener('pointerdown',jump);
+  const key=e=>{if(e.key===' '||e.key==='ArrowUp'){e.preventDefault();jump()}};document.addEventListener('keydown',key);
+  $('#bk').onclick=()=>go('games');
+  cleanup=()=>{alive=false;cancelAnimationFrame(raf);document.removeEventListener('keydown',key)};
   raf=requestAnimationFrame(loop)};
+
+/* ---------- 진화 ---------- */
+const EVO=[{name:'기본 모습',perk:'아직 진화 전이에요'},{name:'꽃 화관 단계',perk:'산책 피해 -20%, 놀이 코인 +20%',lv:4,stones:1,joy:70},{name:'황금 왕관 단계',perk:'산책 피해 -40%, 놀이 코인 +40%, 체력 회복 2배',lv:8,stones:3,train:8}];
+const trainSum=()=>Object.values(S.train).reduce((a,b)=>a+b,0);
+function evoReqText(){const e=EVO[S.evo+1];return [`Lv.${e.lv} (${S.lv>=e.lv?'✓':'지금 '+S.lv})`,`진화의 돌 ${e.stones}개 (${S.stones>=e.stones?'✓':'지금 '+S.stones})`,e.joy?`행복 ${e.joy} 이상 (${S.st.joy>=e.joy?'✓':'지금 '+Math.round(S.st.joy)})`:`훈련 숙련 합계 ${e.train} (${trainSum()>=e.train?'✓':'지금 '+trainSum()})`].join(' · ')}
+function evoReady(){const e=EVO[S.evo+1];return e&&S.lv>=e.lv&&S.stones>=e.stones&&(e.joy?S.st.joy>=e.joy:trainSum()>=e.train)}
+const evoMul=()=>[1,.8,.6][S.evo||0],coinMul=()=>[1,1.2,1.4][S.evo||0];
+function evolve(){if(!evoReady())return;const e=EVO[S.evo+1];S.stones-=e.stones;
+  modal(`<h2>진화 중…</h2><canvas id="ev2" style="width:200px;image-rendering:pixelated;margin:10px auto;display:block"></canvas><p class="muted" id="evt">빛이 모이고 있어요</p>`,(m,close)=>{
+    const c=m.querySelector('#ev2');let n=0;const iv=setInterval(()=>{n++;drawDog(c,S.dog,{s:5,stage:stageOf(),evo:n%2?S.evo+1:S.evo,happy:true,collar:tier()[2]});if(n>9){clearInterval(iv);S.evo++;save();
+      drawDog(c,S.dog,{s:5,stage:stageOf(),happy:true,collar:tier()[2]});m.querySelector('h2').textContent=e.name+'(으)로 진화했어요!';m.querySelector('#evt').textContent=e.perk;
+      const b=document.createElement('button');b.className='btn';b.style.width='100%';b.textContent='좋아요';b.onclick=()=>{close();go('bag')};m.querySelector('.card').appendChild(b)}},260)})}
 
 /* ---------- 가방 ---------- */
 screens.bag=()=>{const t=tier();const counts={};S.inv.forEach(i=>counts[i]=(counts[i]||0)+1);
@@ -836,6 +1038,12 @@ screens.bag=()=>{const t=tier();const counts={};S.inv.forEach(i=>counts[i]=(coun
   <div class="card" style="display:grid;grid-template-columns:${S.dog.photo?'84px ':''}minmax(0,1fr);gap:12px;align-items:start">${S.dog.photo?`<img src="${S.dog.photo}" alt="${esc(S.dog.name)} 사진" style="width:84px;height:84px;object-fit:cover;border-radius:16px;border:2px solid var(--line)">`:''}
    <div><h3>${esc(S.dog.name)}</h3><p class="muted" style="margin:4px 0 8px">${(()=>{const P=getP(S.dog);return [P.traits.join(' · ')||'성격 미정',P.like&&'좋아하는 간식 '+P.like,P.toy&&'장난감 '+P.toy,P.hate&&'싫어하는 것 '+P.hate].filter(Boolean).map(esc).join('<br>')})()}</p>
    <button class="btn ghost" id="pe" style="min-height:42px;padding:6px 12px;font-size:15px">성격 · 말투 바꾸기</button></div></div>
+  <div class="card"><h3>진화 · ${EVO[S.evo].name}</h3><div style="display:flex;gap:12px;align-items:center;margin-top:6px"><canvas id="evc" style="width:120px;image-rendering:pixelated;flex:none"></canvas>
+   <div><p class="muted" style="margin:0">💎 진화의 돌 ${S.stones}개 · ${EVO[S.evo].perk}</p>
+   ${S.evo<2?`<p class="muted" style="margin:6px 0 0">다음 진화 <b>${EVO[S.evo+1].name}</b>: ${evoReqText()}</p><button class="btn" id="evb" style="min-height:42px;padding:6px 12px;font-size:15px;margin-top:8px" ${evoReady()?'':'disabled'}>진화하기</button>`:'<p class="muted" style="margin:6px 0 0">최고 단계까지 진화했어요!</p>'}</div></div>
+   <p class="muted" style="margin:8px 0 0">진화의 돌은 산책 중 아주 가끔 나타나는 무지개 강아지를 만나거나, ? 상자에서 얻을 수 있어요.</p></div>
+  <div class="card"><h3>상점</h3><p class="muted" style="margin:6px 0">사료 ${S.food}개 · 간식 ${S.treats}개 · 🪙 ${S.coins}</p>
+   <div class="grid2"><button class="btn" data-buy="food">🥣 사료 1개 · 20코인</button><button class="btn" data-buy="treat">🦴 간식 3개 · 25코인</button></div></div>
   <div class="card"><h3>장비 · ${t[1]} 등급</h3><p class="muted" style="margin:6px 0">지금 차고 있는 장비: <b style="color:${t[2]}">${t[3]}</b>. 레벨이 오르면 바뀌어서, 보는 사람이 바로 고수인지 알 수 있어요.</p>
    <div class="row">${TIERS.map(x=>`<span class="pill" style="border-color:${x[2]};${S.lv>=x[0]?'':'opacity:.45'}">Lv.${x[0]} ${x[1]}</span>`).join('')}</div></div>
   <div class="card"><h3>주운 아이템</h3>${S.inv.length?`<ul class="inv">${Object.entries(counts).map(([k,v])=>`<li>${esc(k)}${v>1?' × '+v:''}</li>`).join('')}</ul>`:'<p class="muted">아직 없어요. 산책을 나가 보세요!</p>'}</div>
@@ -843,13 +1051,17 @@ screens.bag=()=>{const t=tier();const counts={};S.inv.forEach(i=>counts[i]=(coun
    ${S.album.length?`<div class="grid2" id="alb">${S.album.map((p,i)=>`<div><img src="${p.img}" alt="" style="width:100%;border-radius:12px;border:2px solid var(--line)"><div class="grid2" style="gap:6px;margin-top:4px"><button class="btn mint" data-sv="${i}" style="min-height:40px;padding:6px;font-size:14px">폰에 저장</button><button class="btn ghost" data-rm="${i}" style="min-height:40px;padding:6px;font-size:14px">지우기</button></div></div>`).join('')}</div>`:'<p class="muted">아직 사진이 없어요. 집 화면 위쪽 📸를 눌러 보세요.</p>'}</div>
   <div class="card"><h3>기록</h3><p class="muted" style="margin:6px 0">매너 점수 ${S.manner} · 오늘 걸음 ${S.stepsToday.toLocaleString()} / 20,000보 · 레벨 ${S.lv}</p></div>
   <div class="card"><h3>꾸미기 상점</h3><p class="muted" style="margin:6px 0">옷, 모자, 방 꾸미기는 다음 버전에서 열려요. 예쁜 꾸미기 아이템은 능력치 없이 모양만 바꿔요.</p></div></div>`;
+  drawDog($('#evc'),S.dog,{s:3,stage:stageOf(),collar:tier()[2],happy:true});
+  const evb=$('#evb');if(evb)evb.onclick=evolve;
+  app.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const f=b.dataset.buy==='food',cost=f?20:25;if(S.coins<cost){toast('코인이 부족해요. 놀이나 산책으로 모아요');return}
+    addCoins(-cost);if(f)S.food++;else S.treats+=3;save();go('bag');toast(f?'사료를 샀어요':'간식 3개를 샀어요')});
   $('#pe').onclick=()=>{const P=JSON.parse(JSON.stringify(getP(S.dog)));const keep=S.dog.lines;modal(`<h2>성격 · 말투</h2><div style="text-align:left">${personaHTML(P)}</div><div class="grid2" style="margin-top:12px"><button class="btn ghost" id="pc">취소</button><button class="btn" id="ps">저장</button></div>`,(m,close)=>{
     bindPersona(m,P,S.dog);m.querySelector('#pc').onclick=()=>{S.dog.lines=keep;close()};m.querySelector('#ps').onclick=()=>{S.dog.persona=P;save();close();go('bag');toast('저장했어요')}})};
   const alb=$('#alb');if(alb)alb.onclick=e=>{const sv=e.target.closest('[data-sv]'),rm=e.target.closest('[data-rm]');if(sv)saveToPhone(+sv.dataset.sv);if(rm){S.album.splice(+rm.dataset.rm,1);save();go('bag')}}};
 
 /* ---------- 시작 ---------- */
 setInterval(tick,5000);
-if(S&&S.dog){S.album=S.album||[];tick();go('home')}else go('intro');
+if(S&&S.dog){S.album=S.album||[];mig();tick();go('home')}else go('intro');
 }
 </script>
 </body>
