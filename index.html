@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Beanpaw 데모</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 말랑하고 다정한 육성 게임, 장난감 상자 같은 하우징
+   IDEA: 강아지 수첩 + 휴대용 게임기 화면
+   PICTURE: 픽셀 강아지가 사는 방/산책길 장면이 화면 위쪽 절반
+   COLOUR and TYPE: 살구 오렌지 + 민트 + 하늘, Jua 둥근 글씨
+   LAYOUT: 폰 한 화면 세로 구성, 아래 고정 탭 */
+:root{color-scheme:light dark;--bg:light-dark(#fff4ea,#231a17);--shell:light-dark(#f6e3d3,#160f0d);--card:light-dark(#ffffff,#33261f);--ink:light-dark(#4a3027,#fbeee4);--sub:light-dark(#8f7166,#cdb3a6);--pri:#ff7f50;--pri2:#ffb08a;--mint:#5cc6a8;--sky:#9fd6ff;--line:light-dark(#f0dccd,#4a382f);--bad:#e8565b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--shell);color:var(--ink);font:16px/1.5 "Jua","Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip}
+#app{max-width:440px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative;padding-bottom:88px}
+h1,h2,h3{margin:0;font-weight:400;line-height:1.1}
+h1{font-size:34px}h2{font-size:24px}h3{font-size:19px}
+.pad{padding:16px}
+.top{display:flex;align-items:center;gap:10px;padding:14px 16px 6px}
+.top .grow{flex:1}
+.pill{display:inline-flex;align-items:center;gap:4px;background:var(--card);border:2px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px;white-space:nowrap}
+.btn{font:inherit;font-size:17px;border:0;border-radius:16px;padding:12px 16px;min-height:48px;background:var(--pri);color:#fff;box-shadow:0 4px 0 #d9603a;cursor:pointer;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #d9603a}
+.btn.ghost{background:var(--card);color:var(--ink);box-shadow:0 4px 0 var(--line);border:2px solid var(--line)}
+.btn.mint{background:var(--mint);box-shadow:0 4px 0 #3c9c82}
+.btn:disabled{opacity:.45;pointer-events:none}
+.btn:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px}
+.muted{color:var(--sub);font-size:14px}
+.stage{position:relative;margin:8px 16px;border-radius:24px;overflow:hidden;border:3px solid var(--line);height:250px}
+.room{background:linear-gradient(#ffe3cf 0 62%,#f0c9a6 62% 100%)}
+.room::before{content:"";position:absolute;inset:0 0 38% 0;background:repeating-linear-gradient(90deg,transparent 0 22px,rgba(255,255,255,.35) 22px 26px)}
+.stage canvas.dog{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);image-rendering:pixelated}
+.frame{position:absolute;left:16px;top:16px;width:72px;height:72px;border:5px solid #c58b5c;border-radius:6px;background:#fff center/cover;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.rug{position:absolute;left:50%;bottom:6px;width:210px;height:34px;transform:translateX(-50%);border-radius:50%;background:#ffb08a;opacity:.7}
+.bubble{position:absolute;right:14px;top:16px;max-width:55%;background:#fff;color:#4a3027;border-radius:16px;padding:8px 12px;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+.bubble::after{content:"";position:absolute;left:18px;bottom:-8px;border:8px solid transparent;border-top-color:#fff;border-bottom:0}
+.bars{display:grid;gap:7px;margin:10px 16px}
+.bar{display:grid;grid-template-columns:5.2em minmax(0,1fr) 2.4em;align-items:center;gap:8px;font-size:15px}
+.bar .t{height:14px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar .t i{display:block;height:100%;border-radius:9px;transition:width .4s}
+.bar b{font-weight:400;text-align:right;font-variant-numeric:tabular-nums}
+.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 16px}
+.acts .btn{padding:10px 4px;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.acts .btn span{font-size:24px}
+nav.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:440px;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:2px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav.tabs[hidden]{display:none}
+.top h2{font-size:22px}
+nav.tabs button{font:inherit;background:none;border:0;color:var(--sub);padding:6px 0;min-height:52px;border-radius:14px;font-size:14px;cursor:pointer}
+nav.tabs button span{display:block;font-size:22px}
+nav.tabs button.on{color:var(--pri);background:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:15px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;min-height:40px;cursor:pointer}
+.chip.on{border-color:var(--pri);background:var(--pri);color:#fff}
+.sw{width:38px;height:38px;border-radius:50%;border:3px solid var(--line);cursor:pointer;padding:0}
+.sw.on{border-color:var(--ink);transform:scale(1.08)}
+.field{margin:14px 0}.field>label{display:block;margin-bottom:6px;font-size:16px}
+input[type=text],select{font:inherit;font-size:16px;width:100%;padding:11px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.editor-top{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px;align-items:stretch}
+.prev{background:linear-gradient(#e6f6ff,#fff1e6);border-radius:22px;border:3px solid var(--line);display:grid;place-items:center;min-height:190px}
+.photo{border:3px dashed var(--line);border-radius:18px;display:grid;place-items:center;text-align:center;font-size:13px;color:var(--sub);background:var(--card) center/cover;cursor:pointer;padding:6px;position:relative;overflow:hidden}
+.mode{display:grid;gap:10px}
+.mode button{font:inherit;text-align:left;display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;background:var(--card);border:3px solid var(--line);border-radius:22px;padding:14px;color:var(--ink);cursor:pointer}
+.mode button:disabled{opacity:.5}
+.mode .ic{font-size:38px;text-align:center}
+.hero{padding:26px 18px 8px;text-align:center}
+.hero canvas{image-rendering:pixelated}
+.course{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center}
+.course .ic{height:64px;border-radius:16px;display:grid;place-items:center;font-size:30px}
+.walk{height:270px}
+.scroll-deco{position:absolute;left:0;top:30px;white-space:nowrap;font-size:42px;letter-spacing:40px;opacity:.95}
+.walking .scroll-deco{animation:slide 3s linear infinite}
+@keyframes slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.ground{position:absolute;left:0;right:0;bottom:0;height:70px}
+.segs{display:grid;gap:6px;grid-auto-flow:column;margin:12px 16px}
+.segs i{height:14px;border-radius:8px;background:var(--line)}
+.segs i.on{background:var(--mint)}
+.big{font-size:44px;text-align:center;font-variant-numeric:tabular-nums}
+.modal{position:fixed;inset:0;background:rgba(40,24,18,.45);display:grid;place-items:center;z-index:20;padding:18px}
+.modal .card{width:min(400px,100%);max-height:88vh;overflow:auto;text-align:center;padding:20px}
+.modal .em{font-size:56px}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#4a3027;color:#fff;padding:10px 16px;border-radius:14px;z-index:30;font-size:15px;max-width:90%;text-align:center}
+.pm{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;background:#ffe0c9;padding:8px;border-radius:18px;margin:10px 16px;touch-action:manipulation}
+.pm div{aspect-ratio:1;display:grid;place-items:center;font-size:min(7vw,30px);background:#fff;border-radius:10px;cursor:pointer;transition:transform .15s,opacity .2s}
+.pm div.sel{outline:3px solid var(--pri);transform:scale(.92)}
+.pm div.pop{transform:scale(1.25);opacity:0}
+.gamebox{margin:8px 16px;border-radius:22px;border:3px solid var(--line);overflow:hidden;background:#fff6ee;display:grid;place-items:center}
+.gamebox canvas{display:block;width:100%;height:auto;touch-action:none}
+.pad4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 16px}
+.inv li{padding:8px 0;border-bottom:2px dashed var(--line);list-style:none}
+.inv{padding:0;margin:0}
+.dodge-btn{position:absolute;font-size:20px}
+.timer{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:12px 0}
+.timer i{display:block;height:100%;background:var(--bad);width:100%}
+.editor{position:fixed;inset:0;background:var(--bg);z-index:25;overflow:auto;max-width:440px;margin:0 auto}
+.status{margin-top:10px;font-size:15px}
+.room2{height:290px;cursor:pointer}
+.room2 .pet{position:absolute;left:0;bottom:0;image-rendering:pixelated;will-change:transform;z-index:3}
+.prop{position:absolute;pointer-events:none}
+.bowl{left:10px;bottom:22px;font-size:30px;z-index:2}
+.cushion{right:12px;bottom:12px;width:120px;height:38px;border-radius:50%;background:#ff9fb8;box-shadow:inset 0 -7px 0 rgba(0,0,0,.08);z-index:1}
+.toyball{font-size:22px;z-index:2;transition:left .45s ease-out,bottom .45s ease-out}
+.fx{position:absolute;pointer-events:none;font-size:18px;z-index:70;color:#e8566f;animation:fxup 1.2s ease-out forwards;white-space:nowrap}
+@keyframes fxup{to{transform:translateY(-42px);opacity:0}}
+.check{display:flex;align-items:center;gap:10px;padding:10px 4px;text-align:left;font-size:17px}
+.check input{width:24px;height:24px;accent-color:var(--pri)}
+@media(prefers-reduced-motion:reduce){.walking .scroll-deco{animation:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav class="tabs" id="tabs" hidden>
+  <button data-go="home"><span>🏠</span>집</button>
+  <button data-go="walk"><span>🐾</span>산책</button>
+  <button data-go="games"><span>🎮</span>놀이</button>
+  <button data-go="bag"><span>🎒</span>가방</button>
+</nav>
+<script>
+{
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ---------- 색 도우미 ---------- */
+function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;
+  if(f>0){r+=(255-r)*f;g+=(255-g)*f;b+=(255-b)*f}else{r*=1+f;g*=1+f;b*=1+f}
+  return '#'+[r,g,b].map(v=>Math.round(clamp(v,0,255)).toString(16).padStart(2,'0')).join('')}
+
+/* ---------- 견종 프리셋 ---------- */
+const BREEDS={
+ maltese:{n:'말티즈',main:'#fbf8f2',sub:'#ffffff',ear:'flop',fur:'curly',tail:'fluffy',size:'s',pat:'none'},
+ poodle:{n:'푸들',main:'#c98b5b',sub:'#e6b98f',ear:'flop',fur:'curly',tail:'fluffy',size:'s',pat:'none'},
+ shiba:{n:'시바견',main:'#e0913f',sub:'#fff4e2',ear:'up',fur:'short',tail:'curl',size:'m',pat:'none'},
+ corgi:{n:'웰시코기',main:'#e8a052',sub:'#ffffff',ear:'big',fur:'short',tail:'fluffy',size:'m',pat:'none'},
+ dachs:{n:'닥스훈트',main:'#8a4f2c',sub:'#c98a5a',ear:'long',fur:'short',tail:'straight',size:'m',pat:'none'},
+ jindo:{n:'진돗개',main:'#f3ead8',sub:'#ffffff',ear:'up',fur:'short',tail:'curl',size:'l',pat:'none'},
+ mix:{n:'믹스견',main:'#b9875f',sub:'#f4e3cf',ear:'flop',fur:'short',tail:'straight',size:'m',pat:'spots'}
+};
+const MAINS=['#fbf8f2','#f3ead8','#e8c48f','#e0913f','#c98b5b','#8a4f2c','#5a3a2a','#3a302c','#9a9aa2'];
+const SUBS=['#ffffff','#fff4e2','#f4e3cf','#e6b98f','#d9d9d9'];
+const PATC=['#5a3a2a','#3a302c','#c98b5b','#e0913f','#ffffff'];
+const EYES={'까만 눈':'#2b1d1a','갈색 눈':'#6b3e22','파란 눈':'#3f7fbf'};
+
+/* ---------- 픽셀 강아지 그리기 ---------- */
+const GW=40,GH=30;
+function dogGrid(d,o){
+  const g=Array.from({length:GH},()=>Array(GW).fill(null));
+  const set=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&x<GW&&y>=0&&y<GH)g[y][x]=c};
+  const ell=(cx,cy,rx,ry,c)=>{for(let y=Math.floor(cy-ry);y<=Math.ceil(cy+ry);y++)for(let x=Math.floor(cx-rx);x<=Math.ceil(cx+rx);x++){const a=(x-cx)/rx,b=(y-cy)/ry;if(a*a+b*b<=1)set(x,y,c)}};
+  const rect=(x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)set(x+i,y+j,c)};
+  const stage=o.stage||'adult',pup=stage==='puppy',sen=stage==='senior';
+  const sz={s:-2,m:0,l:2}[d.size||'m'];
+  let bl={corgi:14,dachs:16}[d.breed]||11; bl+=sz; let ll={corgi:2,dachs:2}[d.breed]||3; ll+=sz>0?1:0;
+  if(pup){bl=Math.round(bl*.75);ll=Math.max(1,ll-1)}
+  const main=d.main,sub=sen?'#e6e6e6':d.sub,pat=d.patC,earC=d.pat==='none'?shade(main,-.18):pat;
+  const f=o.frame||0,pose=o.pose||'stand',cx=15,cy=19,ry0=pup?4:4.5,foot=cy+3+ll;
+  const pell=(cx2,cy2,rx2,ry2,c)=>{for(let y=Math.floor(cy2-ry2);y<=Math.ceil(cy2+ry2);y++)for(let x=Math.floor(cx2-rx2);x<=Math.ceil(cx2+rx2);x++){const a=(x-cx2)/rx2,b=(y-cy2)/ry2;if(a*a+b*b<=1&&g[y]&&g[y][x]===main)g[y][x]=c}};
+  let bcx=cx,bcy=cy,rx=bl/2,ry=ry0;
+  if(pose==='sit'){rx=Math.max(3.5,bl/2*.6);bcx=cx+2;ry=ry0+1;bcy=cy-1}
+  if(pose==='lie'){bcy=foot-3;ry=Math.max(3,ry0-1)}
+  const hrx=pup?7.4:6.6,hry=pup?7:6.2,hx=Math.min(29,bcx+rx+(pose==='sit'?2.6:pup?3.6:3));
+  let hy=pose==='lie'?foot-7:pose==='sit'?11:12;if(o.sniff)hy+=2;
+  // 꼬리
+  const tr=d.tail==='fluffy'?1.7:1,tb=pose==='sit'?[bcx-rx-.5,foot-3]:[bcx-rx+.5,bcy-2];
+  if(pose==='lie'){(f?[[-1,0],[-2,-.6],[-3,-1.2],[-4,-1.6]]:[[-1,0],[-2,.3],[-3.2,.6],[-4.3,.8]]).forEach(p=>ell(tb[0]+p[0],tb[1]+2+p[1],tr,tr,main))}
+  else if(d.tail==='curl'){const tx=tb[0]-1+(f?.5:0),ty=tb[1]-3;ell(tx,ty,2.4,2.4,main);set(tx,ty,null);set(tx+1,ty,null)}
+  else{(f?[[-1,-1],[-2,-2],[-3,-3],[-3.5,-4.5]]:[[-1,-1],[-2,-1.5],[-3.4,-2],[-4.5,-2.6]]).forEach(p=>ell(tb[0]+p[0],tb[1]+p[1],tr,tr,main))}
+  // 다리
+  if(pose==='stand'){const walk=o.walk&&f;[bcx-rx+1.5+(walk?-1:0),bcx+rx-4.5+(walk?1:0)].forEach(x=>{rect(Math.round(x),cy+2,3,ll+2,main);rect(Math.round(x),foot,3,1,sub)})}
+  if(pose==='sit'){ell(bcx-rx+1.2,foot-2,3,2.2,main);rect(Math.round(bcx-rx-.5),foot,4,1,sub);rect(Math.round(bcx+rx-3),cy+1,3,foot-cy-1,main);rect(Math.round(bcx+rx-3),foot,3,1,sub)}
+  if(pose==='lie'){ell(bcx-rx+2.5,foot-1,2.4,1.4,main);rect(Math.round(bcx+rx-2),foot-1,5,2,main);rect(Math.round(bcx+rx+3),foot-1,1,2,sub)}
+  // 몸
+  ell(bcx,bcy,rx,ry,main);
+  if(pose==='sit')pell(bcx+1,bcy+.5,rx-1.4,ry-1.6,sub);else pell(bcx+.5,bcy+(pose==='lie'?1.8:2.4),rx-1.6,pose==='lie'?1.1:1.8,sub);
+  if(d.pat==='saddle')pell(bcx-1,bcy-ry+2.2,rx-1.6,2.2,pat);
+  if(d.pat==='spots'){pell(bcx-2,bcy-1,2,1.5,pat);pell(bcx+3,bcy+.5,1.4,1.2,pat);pell(bcx-rx+2,bcy+1,1,1,pat)}
+  // 목줄(레벨 등급 색)
+  if(o.collar)rect(Math.round(hx-hrx+1),Math.round(hy+hry-3),2,4,o.collar);
+  // 쫑긋 귀
+  if(d.ear==='up'||d.ear==='big'){const h=d.ear==='big'?5:4;
+    [[hx-3.5],[hx+1.5]].forEach(([ex])=>{for(let k=0;k<h;k++){const w=Math.max(1,Math.round(k*.8)+1);rect(Math.round(ex-w/2+1),Math.round(hy-hry-h+1+k),w+ (d.ear==='big'?1:0),1,main)}
+      rect(Math.round(ex+.5),Math.round(hy-hry-1),1,2,'#ffb7b2')})}
+  // 머리
+  ell(hx,hy,hrx,hry,main);
+  if(d.pat==='mask')ell(hx+1.6,hy-1.2,2.4,2.2,pat);
+  if(d.fur==='curly'){for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(g[y][x]===main&&(x*7+y*3)%5===0)g[y][x]=shade(main,main==='#fbf8f2'?-.06:.16)}
+  // 처진 귀
+  if(d.ear==='flop'||d.ear==='long'){const L=d.ear==='long'?5.2:3.6;ell(hx-3.6,hy+.5+(f&&o.walk?.5:0),2.3,L,earC);if(d.fur==='curly')ell(hx-3.6,hy+L-1,2,1.5,shade(earC,.1))}
+  // 주둥이, 코, 입
+  ell(hx+4,hy+2.3,3.1,2.2,sub);
+  rect(Math.round(hx+6.3),Math.round(hy+.8),2,2,'#2b1d1a');
+  set(hx+5,hy+3.6,'#8a4f45');set(hx+4,hy+3.4,'#8a4f45');
+  // 눈
+  const ex=Math.round(hx+1.2),ey=Math.round(hy-1.4),ec=d.eye||'#2b1d1a';
+  if(o.blink)rect(ex,ey+1,2,1,ec);else{rect(ex,ey,2,2,ec);set(ex,ey,'#ffffff')}
+  if(o.happy){set(ex,ey+1,ec);}
+  set(hx,hy+2.5,'#ffb3b3');set(hx+1,hy+2.5,'#ffb3b3');
+  // 외곽선
+  const out='#4a3027';const G=g.map(r=>r.slice());
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(!g[y][x]){if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>g[y+b]&&g[y+b][x+a]))G[y][x]=out}
+  return G;
+}
+function drawDog(cv,d,o={}){
+  const s=o.s||6;if(cv.width!==GW*s){cv.width=GW*s;cv.height=GH*s}
+  const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);
+  const g=d.custom||dogGrid(d,o),yo=d.custom&&o.frame?-1:0;
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const v=g[y][x];if(v){c.fillStyle=v;c.fillRect((o.flip?GW-1-x:x)*s,(y+yo)*s,s,s)}}
+}
+
+/* ---------- 저장 ---------- */
+let S=null;
+try{S=JSON.parse(localStorage.getItem('beanpaw-demo')||'null')}catch(e){}
+const save=()=>{try{localStorage.setItem('beanpaw-demo',JSON.stringify(S))}catch(e){}};
+function newState(dog){return{dog,st:{hunger:80,joy:80,clean:80,energy:90,hp:100},lv:1,xp:0,coins:50,manner:0,inv:[],album:[],injuredUntil:0,stepsToday:0,stepsDay:today(),choice1:null,last:Date.now()}}
+const today=()=>new Date().toDateString();
+
+/* ---------- 나이: 현실 7일 = 1살 ---------- */
+const DAY_MS=7*86400000/365;
+const ageDays=()=>(Date.now()-S.dog.born)/DAY_MS+(S.dog.ageOff||0);
+function ageText(d=ageDays()){if(d<30)return Math.floor(d)+'일';if(d<365)return Math.floor(d/30.4)+'개월';const y=Math.floor(d/365),m=Math.floor(d%365/30.4);return y+'살'+(m?' '+m+'개월':'')}
+const stageOf=(d=ageDays())=>d<183?'puppy':d<2555?'adult':'senior';
+const TIERS=[[1,'초보','#e8676b','천 목줄'],[10,'중수','#5b8def','가죽 하네스'],[30,'고수','#8e6bd8','방어 조끼'],[50,'전설','#f2b705','빛나는 갑옷']];
+const tier=()=>TIERS.filter(t=>S.lv>=t[0]).pop();
+const xpNeed=()=>S.lv*50;
+
+/* ---------- 공통 UI ---------- */
+let tmr=null;
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
+let modalOpen=false;
+function modal(html,bind){modalOpen=true;const m=document.createElement('div');m.className='modal';m.innerHTML='<div class="card">'+html+'</div>';document.body.appendChild(m);
+  const close=()=>{m.remove();modalOpen=false};bind&&bind(m,close);return close}
+function addXP(n){S.xp+=n;while(S.xp>=xpNeed()){S.xp-=xpNeed();const old=tier()[1];S.lv++;S.coins+=S.lv*10;
+  toast('레벨 업! Lv.'+S.lv+' (+'+S.lv*10+'코인)');if(tier()[1]!==old)setTimeout(()=>toast('새 장비: '+tier()[3]+' ('+tier()[1]+')'),2300)}save()}
+function addCoins(n){S.coins=Math.max(0,S.coins+n);save()}
+
+/* ---------- 시간 흐름 ---------- */
+function tick(){if(!S)return;const now=Date.now(),dt=(now-S.last)/1000;S.last=now;
+  const dec=dt/180,d=S.dog,mul={hunger:has(d,'먹보')?1.4:1,joy:(has(d,'활발한')?1.3:1)*(has(d,'애교쟁이')?1.2:1)*(has(d,'느긋한')?.8:1),clean:1,energy:.6*(has(d,'활발한')?1.2:1)*(has(d,'잠꾸러기')?1.3:1)*(has(d,'느긋한')?.7:1)};
+  for(const k in mul)S.st[k]=clamp(S.st[k]-dec*mul[k],0,100);
+  S.st.hp=clamp(S.st.hp+dt/60,0,100);if(S.stepsDay!==today()){S.stepsDay=today();S.stepsToday=0}
+  save();if(cur==='home')updHome();
+  if(ageDays()>=365&&!S.choice1&&!modalOpen&&cur!=='create')oneYear()}
+
+/* ---------- 화면 전환 ---------- */
+let cur='',cleanup=null;
+const screens={};
+function go(n){if(cleanup){cleanup();cleanup=null}cur=n;$('#tabs').hidden=(n==='create'||n==='intro'||n==='shelter');
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.go===n||(n.startsWith('g-')&&b.dataset.go==='games')||(n==='walking'&&b.dataset.go==='walk')));
+  window.scrollTo(0,0);screens[n]()}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.go)});
+
+/* ---------- 시작 화면 ---------- */
+screens.intro=()=>{
+  app.innerHTML=`<div class="hero"><canvas id="hc"></canvas><h1 style="margin-top:8px">Beanpaw</h1>
+  <p class="muted" style="margin:6px 0 0">우리 강아지를 픽셀 친구로 만들어, 걸은 만큼 같이 산책해요.</p></div>
+  <div class="pad mode">
+   <button data-m="mine"><span class="ic">📷</span><span><h3>내 강아지 데려오기</h3><span class="muted">사진을 보면서 우리 아이 모습으로 만들고, 실제 나이부터 시작해요.</span></span></button>
+   <button data-m="shelter"><span class="ic">🏡</span><span><h3>보호소에서 입양하기</h3><span class="muted">유기견 보호소 친구 4~8마리 중 마음에 드는 아이를 데려와요.</span></span></button>
+   <button disabled><span class="ic">🌈</span><span><h3>다시 만나기</h3><span class="muted">무지개다리를 건넌 아이를 다시 만나요. 다음 버전에서 열려요.</span></span></button>
+  </div><p class="muted" style="text-align:center;padding:0 16px">데모 버전 · 기록은 이 브라우저에만 저장돼요</p>`;
+  let f=0;const hc=$('#hc');const d={breed:'shiba',...BREEDS.shiba,patC:'#ffffff',eye:'#2b1d1a'};
+  const an=()=>{drawDog(hc,d,{s:5,frame:f^=1,stage:'puppy',blink:Math.random()<.15})};an();tmr=setInterval(an,450);cleanup=()=>clearInterval(tmr);
+  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{draft.mode=b.dataset.m;go(b.dataset.m==='shelter'?'shelter':'create')});
+};
+
+/* ---------- 사진 → 캐릭터 ---------- */
+const toHex=v=>'#'+v.map(n=>Math.round(clamp(n,0,255)).toString(16).padStart(2,'0')).join('');
+const cdist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+const lum=v=>.3*v[0]+.59*v[1]+.11*v[2];
+function kmeans(pts,k){if(!pts.length)return[];const sorted=pts.slice().sort((a,b)=>lum(a)-lum(b));
+  let cs=Array.from({length:k},(_,i)=>sorted[Math.floor((i+.5)*sorted.length/k)].slice()),as=new Array(pts.length);
+  for(let it=0;it<10;it++){const sum=cs.map(()=>[0,0,0,0]);pts.forEach((p,i)=>{let b=0,bd=1e9;cs.forEach((c,j)=>{const d=cdist(p,c);if(d<bd){bd=d;b=j}});as[i]=b;const s2=sum[b];s2[0]+=p[0];s2[1]+=p[1];s2[2]+=p[2];s2[3]++});
+    cs=cs.map((c,j)=>sum[j][3]?[sum[j][0]/sum[j][3],sum[j][1]/sum[j][3],sum[j][2]/sum[j][3]]:c)}
+  const n=cs.map(()=>0);as.forEach(a=>n[a]++);return cs.map((c,j)=>({c,n:n[j]}))}
+function photoColors(src){return new Promise(res=>{const img=new Image();img.onload=()=>{const N=64,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');
+  const m=Math.min(img.width,img.height);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,N,N);const p=x.getImageData(0,0,N,N).data;const border=[],center=[];
+  for(let y=0;y<N;y++)for(let xx=0;xx<N;xx++){const i=(y*N+xx)*4,v=[p[i],p[i+1],p[i+2]];if(xx<5||y<5||xx>=N-5||y>=N-5)border.push(v);else{const dx=(xx-N/2)/(N*.38),dy=(y-N*.55)/(N*.42);if(dx*dx+dy*dy<1)center.push(v)}}
+  const bg=kmeans(border,2).filter(q=>q.n>border.length*.25).map(q=>q.c);const fg=center.filter(v=>!bg.some(b=>cdist(v,b)<38));const use=fg.length>center.length*.2?fg:center;
+  const cl=kmeans(use,4).sort((a,b)=>b.n-a.n),tot=use.length,main=cl[0].c,others=cl.slice(1).filter(q=>q.n>tot*.07);
+  const sub=others.filter(q=>lum(q.c)>lum(main)+25).sort((a,b)=>lum(b.c)-lum(a.c))[0];const pat=others.filter(q=>lum(q.c)<lum(main)-45&&q.n>tot*.1).sort((a,b)=>b.n-a.n)[0];
+  res({main:toHex(main),sub:sub?toHex(sub.c):toHex(main.map(v=>v+(255-v)*.55)),patC:pat?toHex(pat.c):null,palette:cl.map(q=>toHex(q.c))})};img.onerror=()=>res(null);img.src=src})}
+let SAMPLE=null;
+try{if(window.claude&&window.claude.use)window.claude.use('sample').then(async sm=>{if(!sm)return;try{const l=await sm.limits();if(l&&l.images)SAMPLE=sm}catch(e){}}).catch(()=>{})}catch(e){}
+const AI_PROMPT=`너는 귀여운 픽셀 강아지 게임 Beanpaw의 캐릭터 디자이너야. 첨부한 사진 속 강아지를 보고, 그 강아지와 최대한 닮은 캐릭터 설정을 JSON 하나로만 답해. 다른 말은 쓰지 마.
+형식: {"breed":"maltese|poodle|shiba|corgi|dachs|jindo|mix 중 체형이 가장 비슷한 것","main":"#rrggbb 몸 대부분의 털색","sub":"#rrggbb 배·주둥이·발의 밝은 색","pat":"none|spots|saddle|mask (spots=점박이, saddle=등 무늬, mask=눈 주변 무늬)","patC":"#rrggbb 무늬 색","ear":"up|big|flop|long (up=쫑긋, big=큰 쫑긋, flop=접힌 귀, long=길게 늘어진 귀)","tail":"straight|curl|fluffy","fur":"short|curly","size":"s|m|l","eye":"#rrggbb","note":"어디를 보고 이렇게 정했는지 한국어 한 문장"}
+색은 사진에서 실제로 보이는 털색으로 정해. 사진에 강아지가 없으면 {"error":"한국어로 짧은 이유"}만 답해.`;
+async function aiDog(photo){const b=atob(photo.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+  return SAMPLE.json(AI_PROMPT,{images:[new Blob([u],{type:'image/jpeg'})],modelTier:'default'})}
+function applyAI(D,v){const one=(k,ok)=>{if(ok.includes(v[k]))D[k]=v[k]};const hx=t=>typeof t==='string'&&/^#[0-9a-fA-F]{6}$/.test(t)?t.toLowerCase():null;
+  if(BREEDS[v.breed])D.breed=v.breed;one('pat',['none','spots','saddle','mask']);one('ear',['up','big','flop','long']);one('tail',['straight','curl','fluffy']);one('fur',['short','curly']);one('size',['s','m','l']);
+  ['main','sub','patC','eye'].forEach(k=>{const h=hx(v[k]);if(h)D[k]=h});D.palette=[...new Set([D.main,D.sub,D.patC,...(D.palette||[])].filter(Boolean))]}
+async function analyzePhoto(D,aiOnly){D._st='busy';D.custom=null;rerender();
+  if(!aiOnly){const col=await photoColors(D.photo);if(col){D.palette=col.palette;D.main=col.main;D.sub=col.sub;if(col.patC){D.pat='spots';D.patC=col.patC}else D.pat='none'}}
+  if(SAMPLE){try{const v=await aiDog(D.photo);if(v&&v.error){D._st='err';D._note='사진에서 강아지를 찾지 못했어요. '+v.error}else if(v){applyAI(D,v);D._st='ai';D._note=v.note||''}else D._st='color'}
+    catch(e){D._st='color';D._note=e&&e.code==='rate_limited'?'지금은 분석 요청이 많아요. 잠시 뒤 다시 분석을 눌러 주세요.':''}}
+  else D._st='color';
+  if(cur==='create')rerender()}
+function rerender(){const nm=$('#nm');if(nm&&draft.d){draft.d.name=nm.value}const y=window.scrollY;screens.create();window.scrollTo(0,y)}
+
+/* ---------- 픽셀 직접 그리기 ---------- */
+function pixelEditor(d,photo,stage,onSave){modalOpen=true;
+  let g=(d.custom||dogGrid(d,{stage})).map(r=>r.slice()),tool='pen',color=d.main||'#4a3027';const undo=[];
+  const pal=[...new Set([...(d.palette||[]),d.main,d.sub,d.patC,'#4a3027','#2b1d1a','#ffffff','#ffb3b3',...MAINS,...SUBS,'#e8676b','#5b8def','#f2b705'].filter(Boolean))];
+  const ov=document.createElement('div');ov.className='editor';
+  ov.innerHTML=`<div class="top"><button class="btn ghost" id="ex" style="min-height:40px;padding:6px 12px">취소</button><h2 class="grow">직접 그리기</h2><button class="btn" id="ok" style="min-height:40px;padding:6px 16px">저장</button></div>
+  <div class="pad" style="padding-top:4px">${photo?`<div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><img src="${photo}" alt="올린 사진" style="width:76px;height:76px;object-fit:cover;border-radius:12px;border:2px solid var(--line);flex:none"><span class="muted">사진을 보면서 한 칸씩 칠해요. 스포이드로 그림 속 색을 집을 수 있어요.</span></div>`:''}
+  <div style="border-radius:14px;border:3px solid var(--line);overflow:hidden"><canvas id="ec" style="width:100%;display:block;touch-action:none"></canvas></div>
+  <div class="chips" id="tl" style="margin:10px 0"><button class="chip" data-t="pen">✏️ 연필</button><button class="chip" data-t="erase">🧽 지우개</button><button class="chip" data-t="fill">🪣 채우기</button><button class="chip" data-t="pick">💧 스포이드</button></div>
+  <div class="chips" id="pl">${pal.map(c=>`<button class="sw" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}<label class="sw" title="다른 색" style="display:grid;place-items:center;background:conic-gradient(#f66,#fd6,#6d6,#6df,#66f,#f6f,#f66);cursor:pointer"><input type="color" id="cc" style="opacity:0;width:1px;height:1px"></label></div>
+  <div class="grid2" style="margin-top:12px"><button class="btn ghost" id="un">↶ 되돌리기</button><button class="btn ghost" id="rs">처음 모습으로</button></div></div>`;
+  document.body.appendChild(ov);
+  const ec=ov.querySelector('#ec'),Z=16,x=ec.getContext('2d');ec.width=GW*Z;ec.height=GH*Z;
+  const draw=()=>{for(let y=0;y<GH;y++)for(let i=0;i<GW;i++){x.fillStyle=g[y][i]||((i+y)%2?'#ffffff':'#f4ece6');x.fillRect(i*Z,y*Z,Z,Z)}
+    x.strokeStyle='rgba(0,0,0,.06)';x.beginPath();for(let i=1;i<GW;i++){x.moveTo(i*Z,0);x.lineTo(i*Z,GH*Z)}for(let y=1;y<GH;y++){x.moveTo(0,y*Z);x.lineTo(GW*Z,y*Z)}x.stroke()};
+  const ui=()=>{ov.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===tool));ov.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===color))};
+  const flood=(cx,cy)=>{const t=g[cy][cx];if(t===color)return;const st=[[cx,cy]];while(st.length){const [a,b]=st.pop();if(a<0||b<0||a>=GW||b>=GH||g[b][a]!==t)continue;g[b][a]=color;st.push([a+1,b],[a-1,b],[a,b+1],[a,b-1])}};
+  const cell=e=>{const r=ec.getBoundingClientRect();return[Math.floor((e.clientX-r.left)/r.width*GW),Math.floor((e.clientY-r.top)/r.height*GH)]};
+  const apply=([a,b])=>{if(a<0||b<0||a>=GW||b>=GH)return;if(tool==='pen')g[b][a]=color;else if(tool==='erase')g[b][a]=null;else if(tool==='fill')flood(a,b);else if(tool==='pick'&&g[b][a]){color=g[b][a];tool='pen';ui()}draw()};
+  let down=false;
+  ec.addEventListener('pointerdown',e=>{e.preventDefault();undo.push(g.map(r=>r.slice()));if(undo.length>40)undo.shift();down=true;try{ec.setPointerCapture(e.pointerId)}catch(_){}apply(cell(e))});
+  ec.addEventListener('pointermove',e=>{if(down&&(tool==='pen'||tool==='erase'))apply(cell(e))});
+  ['pointerup','pointercancel'].forEach(t=>ec.addEventListener(t,()=>down=false));
+  ov.querySelector('#tl').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tool=b.dataset.t;ui()}};
+  ov.querySelector('#pl').onclick=e=>{const b=e.target.closest('[data-c]');if(b){color=b.dataset.c;if(tool==='erase'||tool==='pick')tool='pen';ui()}};
+  ov.querySelector('#cc').oninput=e=>{color=e.target.value;if(tool!=='fill')tool='pen';ui()};
+  ov.querySelector('#un').onclick=()=>{if(undo.length){g=undo.pop();draw()}};
+  ov.querySelector('#rs').onclick=()=>{undo.push(g.map(r=>r.slice()));g=dogGrid({...d,custom:null},{stage});draw()};
+  const close=()=>{ov.remove();modalOpen=false};
+  ov.querySelector('#ex').onclick=close;ov.querySelector('#ok').onclick=()=>{close();onSave(g)};
+  draw();ui()}
+
+/* ---------- 강아지 만들기 ---------- */
+let draft={mode:'adopt'};
+screens.create=()=>{if(cleanup){cleanup();cleanup=null}
+  const D=draft.d||(draft.d={breed:'maltese',...BREEDS.maltese,patC:'#5a3a2a',eye:'#2b1d1a',name:'',years:1,months:0,photo:null});
+  const mine=draft.mode==='mine';
+  const chips=(k,opts)=>`<div class="chips" data-k="${k}">${opts.map(([v,t])=>`<button class="chip ${D[k]===v?'on':''}" data-v="${v}">${t}</button>`).join('')}</div>`;
+  const sws=(k,list)=>{list=[...new Set([...(D.palette||[]),D[k],...list].filter(Boolean))];return `<div class="chips" data-k="${k}">${list.map(c=>`<button class="sw ${D[k]===c?'on':''}" data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>`};
+  const st={busy:'🔍 사진 속 강아지를 보고 캐릭터를 만드는 중이에요…',ai:'✨ 사진을 보고 만들었어요. '+esc(D._note||'')+' 마음에 안 들면 아래 항목을 바꾸거나 직접 그려 주세요.',
+    color:'🎨 사진에서 털색을 뽑아 캐릭터에 입혔어요. '+(D._note?esc(D._note)+' ':'')+'견종·귀·꼬리는 사진을 보며 골라 주세요. Claude 앱에서 열면 사진을 보고 전부 정해 줘요.',err:esc(D._note||'')}[D._st];
+  app.innerHTML=`<div class="top"><button class="btn ghost" id="back" style="min-height:40px;padding:6px 12px">←</button><h2 class="grow">${mine?'우리 아이 만들기':'새 친구 입양하기'}</h2></div>
+  <div class="pad" style="padding-top:6px">
+   <div class="editor-top"><div class="prev"><canvas id="pv"></canvas></div>
+   ${mine?`<label class="photo" id="ph" style="${D.photo?`background-image:url(${D.photo})`:''}"><input type="file" accept="image/*" id="file" hidden>${D.photo?'':'📷<br>사진 올리면<br>캐릭터로<br>만들어요'}</label>`:`<div class="photo" style="cursor:default">🍼<br>신생아부터<br>시작해요</div>`}</div>
+   ${mine?`<p class="muted" style="margin:8px 2px 0">사진은 Beanpaw 서버에 보관돼서 폰 용량을 차지하지 않아요(데모에서는 이 브라우저에 보관). 올릴 때 사진 속 촬영 위치 정보는 지워져요.</p>`:''}
+   ${mine&&D.photo&&st?`<div class="card status">${st}${SAMPLE&&D._st!=='busy'?`<div style="margin-top:8px"><button class="btn ghost" id="re" style="min-height:40px;padding:6px 12px;font-size:15px">다시 분석</button></div>`:''}</div>`:''}
+   <div class="card status" style="display:flex;gap:10px;align-items:center"><span class="grow" style="flex:1">${D.custom?'직접 그린 모습을 쓰고 있어요.':'마음에 안 들면 한 칸씩 직접 그려서 고칠 수 있어요.'}</span>
+    <button class="btn mint" id="draw" style="min-height:42px;padding:6px 12px;font-size:15px;flex:none">✏️ 직접 그리기</button>${D.custom?`<button class="btn ghost" id="undraw" style="min-height:42px;padding:6px 10px;font-size:14px;flex:none">되돌리기</button>`:''}</div>
+   <div class="field"><label>이름</label><input type="text" id="nm" maxlength="10" placeholder="예: 콩이" value="${esc(D.name)}"></div>
+   <div class="card" style="margin:14px 0"><h3>우리 아이는 어떤 아이예요?</h3><p class="muted" style="margin:4px 0 0">적어 준 성격과 좋아하는 것으로 말하고 행동해요.</p><div id="pers">${personaHTML(getP(D))}</div></div>
+   <h3 style="margin-top:18px">생김새</h3>
+   <div class="field"><label>견종</label>${chips('breed',Object.entries(BREEDS).map(([k,v])=>[k,v.n]))}</div>
+   <div class="field"><label>털색</label>${sws('main',MAINS)}</div>
+   <div class="field"><label>배 · 주둥이 색</label>${sws('sub',SUBS)}</div>
+   <div class="field"><label>무늬</label>${chips('pat',[['none','없음'],['spots','점박이'],['saddle','등 무늬'],['mask','눈 패치']])}</div>
+   ${D.pat!=='none'?`<div class="field"><label>무늬 색</label>${sws('patC',PATC)}</div>`:''}
+   <div class="field"><label>귀</label>${chips('ear',[['up','쫑긋'],['big','큰 귀'],['flop','접힌 귀'],['long','긴 귀']])}</div>
+   <div class="field"><label>꼬리</label>${chips('tail',[['straight','일자'],['curl','말린'],['fluffy','풍성']])}</div>
+   <div class="field"><label>털</label>${chips('fur',[['short','짧은 털'],['curly','곱슬 털']])}</div>
+   <div class="field"><label>몸 크기</label>${chips('size',[['s','작게'],['m','보통'],['l','크게']])}</div>
+   <div class="field"><label>눈 색</label>${chips('eye',Object.entries(EYES).map(([t,c])=>[c,t]))}</div>
+   ${mine?`<div class="field"><label>실제 나이</label><div class="grid2"><select id="yy">${Array.from({length:18},(_,i)=>`<option value="${i}" ${+D.years===i?'selected':''}>${i}살</option>`).join('')}</select><select id="mm">${Array.from({length:12},(_,i)=>`<option value="${i}" ${+D.months===i?'selected':''}>${i}개월</option>`).join('')}</select></div></div>`:''}
+   <button class="btn" id="go" style="width:100%;margin-top:6px">이 아이로 시작하기</button>
+  </div>`;
+  let f=0;const pv=$('#pv');
+  const age=()=>mine?(+D.years*365+ +D.months*30.4):0;
+  const an=()=>drawDog(pv,D,{s:5,frame:f^=1,stage:stageOf(age()),blink:Math.random()<.12});an();tmr=setInterval(an,450);cleanup=()=>clearInterval(tmr);
+  app.querySelectorAll('.chips').forEach(box=>box.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const k=box.dataset.k;
+    D.name=$('#nm').value;if(mine){D.years=$('#yy').value;D.months=$('#mm').value}
+    if(D.custom){D.custom=null;toast('항목을 바꿔서 직접 그린 그림 대신 새 모습으로 바꿨어요')}
+    if(k==='breed')Object.assign(D,BREEDS[b.dataset.v],{breed:b.dataset.v});else D[k]=b.dataset.v;
+    const y=window.scrollY;screens.create();window.scrollTo(0,y)}));
+  $('#back').onclick=()=>go('intro');
+  const yy=$('#yy'),mm=$('#mm');if(yy){yy.onchange=()=>{D.years=yy.value};mm.onchange=()=>{D.months=mm.value}}
+  const file=$('#file');
+  if(file)file.onchange=()=>{const fl=file.files[0];if(!fl)return;const img=new Image();img.onload=()=>{const m=320,r=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=img.width*r;c.height=img.height*r;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      D.photo=c.toDataURL('image/jpeg',.82);D.name=$('#nm').value;URL.revokeObjectURL(img.src);analyzePhoto(D).catch(()=>{D._st="color";rerender()})};img.src=URL.createObjectURL(fl)};
+  const re=$('#re');if(re)re.onclick=()=>analyzePhoto(D,true);
+  bindPersona($('#pers'),getP(D),D);
+  $('#draw').onclick=()=>{D.name=$('#nm').value;pixelEditor(D,D.photo,stageOf(age()),g=>{D.custom=g;rerender();toast('직접 그린 모습으로 바꿨어요')})};
+  const ud=$('#undraw');if(ud)ud.onclick=()=>{D.custom=null;rerender()};
+  $('#go').onclick=()=>{D.name=$('#nm').value.trim();if(!D.name){toast('이름을 지어 주세요');$('#nm').focus();return}
+    const dog={...D,born:Date.now(),ageOff:age(),mode:draft.mode};delete dog._st;delete dog._note;S=newState(dog);if(mine&&age()>=365)S.choice1='mine-skip';save();go('home');
+    toast(mine?D.name+', 우리 집에 온 걸 환영해!':D.name+'가 태어났어요!')};
+};
+
+/* ---------- 유기견 보호소 입양 ---------- */
+const TAGS=['수줍음 많은','장난꾸러기','먹보','애교쟁이','느긋한','호기심 많은','산책 좋아하는','꼬리 프로펠러'];
+function randDog(){const k=rnd(Object.keys(BREEDS)),b=BREEDS[k];const pat=rnd(['none','none','spots','saddle','mask']);
+  const main=Math.random()<.6?b.main:rnd(MAINS);let patC=rnd(PATC);if(patC===main)patC=PATC.find(c=>c!==main);
+  return{breed:k,...b,main,sub:Math.random()<.5?b.sub:rnd(SUBS),pat,patC,size:rnd(['s','m','m','l']),eye:Math.random()<.85?'#2b1d1a':rnd(Object.values(EYES)),
+    ageDays:60+Math.floor(Math.random()*120),tag:rnd(TAGS)}}
+screens.shelter=()=>{const n=4+Math.floor(Math.random()*5);const list=Array.from({length:n},randDog);let pick=-1,f=0;
+  app.innerHTML=`<div class="top"><button class="btn ghost" id="back" style="min-height:40px;padding:6px 12px">←</button><h2 class="grow">유기견 보호소</h2><span class="pill">🐾 ${n}마리</span></div>
+  <p class="muted" style="margin:0 16px 10px">오늘 보호소에는 ${n}마리 친구가 있어요. 마음에 드는 아이를 눌러 보세요.</p>
+  <div class="grid2" style="padding:0 16px" id="sl">${list.map((d,i)=>`<button class="card" data-i="${i}" style="font:inherit;color:inherit;text-align:center;cursor:pointer;padding:8px"><canvas id="sc${i}" style="width:100%;image-rendering:pixelated"></canvas><div>${BREEDS[d.breed].n} · ${Math.floor(d.ageDays/30.4)}개월</div><div class="muted">${d.tag}</div></button>`).join('')}</div>
+  <div class="pad" id="ad" hidden><div class="field"><label>이름을 지어 주세요</label><input type="text" id="nm" maxlength="10" placeholder="예: 콩이"></div>
+   <button class="btn" id="go" style="width:100%">이 아이 입양하기</button></div>
+  <div class="pad" style="padding-top:0"><button class="btn ghost" id="more" style="width:100%">다른 친구들 보러 가기</button></div>`;
+  const an=()=>{f^=1;list.forEach((d,i)=>drawDog($('#sc'+i),d,{s:3,frame:i===pick?f:0,stage:stageOf(d.ageDays),blink:Math.random()<.08,happy:i===pick}))};
+  an();tmr=setInterval(an,420);cleanup=()=>clearInterval(tmr);
+  $('#sl').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;pick=+b.dataset.i;
+    $('#sl').querySelectorAll('[data-i]').forEach(x=>x.style.borderColor=+x.dataset.i===pick?'var(--pri)':'');$('#ad').hidden=false;an();$('#ad').scrollIntoView({behavior:'smooth',block:'center'})};
+  $('#back').onclick=()=>go('intro');$('#more').onclick=()=>go('shelter');
+  $('#go').onclick=()=>{const name=$('#nm').value.trim();if(!name){toast('이름을 지어 주세요');$('#nm').focus();return}
+    const d={...list[pick],name,photo:null};const age=d.ageDays;d.persona={...newP(),traits:[TAG2TRAIT[d.tag]||'애교쟁이']};delete d.ageDays;delete d.tag;
+    S=newState({...d,born:Date.now(),ageOff:age,mode:'shelter'});save();go('home');toast(name+', 우리 가족이 된 걸 환영해! 가방에서 성격과 말투를 더 정할 수 있어요')}};
+
+/* ---------- 사진 찍기 (서버 앨범 + 폰 저장 버튼) ---------- */
+function snap(){const c=document.createElement('canvas');c.width=480;c.height=360;const x=c.getContext('2d');
+  const gr=x.createLinearGradient(0,0,0,360);gr.addColorStop(0,'#ffe3cf');gr.addColorStop(.62,'#ffe3cf');gr.addColorStop(.62,'#f0c9a6');gr.addColorStop(1,'#f0c9a6');x.fillStyle=gr;x.fillRect(0,0,480,360);
+  x.fillStyle='rgba(255,176,138,.7)';x.beginPath();x.ellipse(240,320,150,26,0,0,7);x.fill();
+  const g=S.dog.custom||dogGrid(S.dog,{stage:stageOf(),happy:true,collar:tier()[2]}),s=8,ox=240-GW*s/2,oy=330-GH*s;
+  g.forEach((r,y)=>r.forEach((v,xx)=>{if(v){x.fillStyle=v;x.fillRect(ox+xx*s,oy+y*s,s,s)}}));
+  x.fillStyle='#4a3027';x.font='22px Jua, sans-serif';x.fillText('Beanpaw · '+S.dog.name+' · '+ageText(),18,34);
+  S.album.unshift({img:c.toDataURL('image/png'),t:Date.now()});if(S.album.length>12)S.album.length=12;save();
+  const fl=document.createElement('div');fl.style.cssText='position:fixed;inset:0;background:#fff;z-index:40;opacity:.9;transition:opacity .4s';document.body.appendChild(fl);requestAnimationFrame(()=>fl.style.opacity=0);setTimeout(()=>fl.remove(),450);
+  toast('찰칵! 앨범에 담았어요. 가방에서 볼 수 있어요')}
+let DL=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(x=>{DL=x}).catch(()=>{})}catch(e){}
+async function saveToPhone(i){const p=S.album[i],name='beanpaw-'+S.dog.name+'-'+p.t+'.png';
+  if(DL){try{const b=atob(p.img.split(',')[1]),u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);
+      await DL.save({filename:name,data:new Blob([u],{type:'image/png'})});toast('폰에 저장했어요');return}catch(e){toast('저장을 취소했거나 할 수 없었어요');return}}
+  const a=document.createElement('a');a.href=p.img;a.download=name;document.body.appendChild(a);a.click();a.remove();toast('폰에 저장을 시작했어요')}
+
+/* ---------- 성격 · 말투 ---------- */
+const TRAITS=['활발한','애교쟁이','먹보','겁쟁이','느긋한','고집쟁이','호기심 많은','질투쟁이','잠꾸러기','똑똑한'];
+const TAG2TRAIT={'수줍음 많은':'겁쟁이','장난꾸러기':'활발한','먹보':'먹보','애교쟁이':'애교쟁이','느긋한':'느긋한','호기심 많은':'호기심 많은','산책 좋아하는':'활발한','꼬리 프로펠러':'애교쟁이'};
+const newP=()=>({traits:[],like:'',toy:'',hate:'',call:'',habit:'',tone:'ban'});
+const getP=d=>d.persona||(d.persona=newP());
+const has=(d,t)=>getP(d).traits.includes(t);
+function personaHTML(P){const inp=(id,lab,ph,v)=>`<div class="field" style="margin:10px 0"><label for="${id}">${lab}</label><input type="text" id="${id}" maxlength="24" placeholder="${ph}" value="${esc(v||'')}"></div>`;
+  return `<div class="field"><label>성격 <span class="muted">(최대 3개)</span></label><div class="chips" id="p-tr">${TRAITS.map(t=>`<button class="chip ${P.traits.includes(t)?'on':''}" data-t="${t}">${t}</button>`).join('')}</div></div>
+  <div class="grid2">${inp('p-like','좋아하는 간식','예: 고구마',P.like)}${inp('p-toy','좋아하는 장난감','예: 삑삑이 공',P.toy)}${inp('p-hate','싫어하는 것','예: 목욕, 발톱 깎기',P.hate)}${inp('p-call','나를 부르는 말','예: 엄마, 누나',P.call)}</div>
+  ${inp('p-habit','버릇 (선택)','예: 산책 가자고 하면 빙글빙글 돌아요',P.habit)}
+  <div class="field"><label>말투</label><div class="chips" id="p-tone"><button class="chip ${P.tone!=='mung'?'on':''}" data-v="ban">귀여운 반말</button><button class="chip ${P.tone==='mung'?'on':''}" data-v="mung">끝에 '멍!' 붙이기</button></div></div>
+  <div id="p-ai"></div>`}
+function bindPersona(root,P,d){const q=x=>root.querySelector(x);
+  q('#p-tr').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t,i=P.traits.indexOf(t);
+    if(i>=0)P.traits.splice(i,1);else{if(P.traits.length>=3){toast('성격은 3개까지 고를 수 있어요');return}P.traits.push(t)}b.classList.toggle('on',i<0)};
+  q('#p-tone').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;P.tone=b.dataset.v;q('#p-tone').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b))};
+  [['p-like','like'],['p-toy','toy'],['p-hate','hate'],['p-call','call'],['p-habit','habit']].forEach(([id,k])=>q('#'+id).oninput=e=>{P[k]=e.target.value.trim()});
+  const ai=q('#p-ai');const paint=(msg)=>{ai.innerHTML=SAMPLE?`<div class="card status" style="display:flex;gap:10px;align-items:center"><span style="flex:1">${msg||(d.lines?'✨ Claude가 만든 우리 아이 말투가 들어가 있어요.':'성격을 정했으면 Claude에게 우리 아이만의 대사를 부탁해 보세요.')}</span><button class="btn mint" id="p-gen" style="min-height:42px;padding:6px 12px;font-size:15px;flex:none">✨ 대사 만들기</button></div>`:'';
+    const g=q('#p-gen');if(g)g.onclick=async()=>{paint('💬 우리 아이 말투를 만드는 중이에요…');g.disabled=true;try{d.lines=await aiLines(d,P);paint('✨ 다 만들었어요! 예: “'+esc(rnd(d.lines.idle))+'”')}catch(e){paint(e&&e.code==='rate_limited'?'지금은 요청이 많아요. 잠시 뒤 다시 눌러 주세요.':'대사를 만들지 못했어요. 다시 눌러 주세요.')}}};
+  paint()}
+async function aiLines(d,P=getP(d)){const prompt=`강아지 키우기 게임 Beanpaw에서 플레이어의 반려견이 말풍선으로 하는 짧은 대사를 써 줘. 주인이 읽고 "진짜 우리 애 같다"고 느껴야 해.
+강아지 정보: 이름 ${d.name||'(미정)'}, 견종 ${BREEDS[d.breed]?BREEDS[d.breed].n:'믹스견'}, 성격 ${P.traits.join(', ')||'정하지 않음'}, 좋아하는 간식 ${P.like||'모름'}, 좋아하는 장난감 ${P.toy||'모름'}, 싫어하는 것 ${P.hate||'없음'}, 주인을 부르는 말 ${P.call||'주인'}, 버릇 ${P.habit||'없음'}.
+말투: ${P.tone==='mung'?'귀여운 반말, 문장 끝에 "멍!"을 붙임':'귀여운 반말'}. 한 줄은 25자 이내, 이모지 없이. 성격·좋아하는 것·싫어하는 것·버릇·부르는 말을 골고루 써.
+JSON만 답해: {"idle":[8개],"feed":[3개],"play":[3개],"bath":[3개],"sleep":[2개],"walk":[3개],"hungry":[2개],"bored":[2개],"tired":[2개],"dirty":[2개]}`;
+  const v=await SAMPLE.json(prompt,{modelTier:'default'});const out={};
+  ['idle','feed','play','bath','sleep','walk','hungry','bored','tired','dirty'].forEach(k=>{if(Array.isArray(v&&v[k]))out[k]=v[k].filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,40)).slice(0,10)});
+  if(!out.idle||!out.idle.length)throw new Error('empty');return out}
+function lineFor(kind,d=S.dog){const P=getP(d),call=P.call||'주인',like=P.like||'간식',toy=P.toy||'공';
+  if(d.lines&&d.lines[kind]&&d.lines[kind].length&&Math.random()<.85)return rnd(d.lines[kind]);
+  const B={idle:[`${call}! 오늘도 같이 걸을까?`,`${toy} 어디 갔지? 같이 찾자!`,`${call} 냄새 좋아…`,`${like} 생각하고 있었어`],
+    feed:['냠냠! 맛있어!',`혹시 ${like}도 있어?`],play:[`${toy} 던져 줘! 또 또!`,'신난다! 한 번 더!'],bath:['뽀송뽀송해졌어!'],sleep:['새근새근… 푹 잤어'],
+    hungry:['배고파… 밥 줘!'],bored:[`심심해! ${toy} 갖고 놀자!`],dirty:['몸이 근질근질해…'],tired:['졸려… zZ'],walk:[`산책이다! ${call} 빨리 가자!`]};
+  const T={활발한:{idle:'가만히 있으면 근질근질해! 뛰자!',play:'더 빨리! 더 멀리 던져 줘!',walk:'달리자! 끝까지 달리자!'},애교쟁이:{idle:`${call} 무릎 위가 제일 좋아`,feed:`${call}가 주는 밥이 제일 맛있어`},
+    먹보:{idle:'방금 먹었는데 또 배고파…',feed:'한 그릇 더! 아니 두 그릇!',hungry:`${like}… ${like} 줘…`},겁쟁이:{idle:'밖에서 무슨 소리 났어… 무서워',walk:`${call} 옆에 꼭 붙어서 갈래`},
+    느긋한:{idle:'뒹굴뒹굴… 오늘은 천천히',walk:'천천히 냄새 맡으면서 가자'},고집쟁이:{idle:'싫은 건 싫은 거야!',bath:'이번만 참아 준 거야!'},'호기심 많은':{idle:'저기 뭐야? 냄새 맡아 볼래!',walk:'오늘은 처음 가 보는 길로 가자!'},
+    질투쟁이:{idle:`${call}, 다른 강아지 쓰다듬으면 안 돼!`},잠꾸러기:{idle:'하암… 5분만 더…',sleep:'더 잘래… 깨우지 마…',tired:'눈이 저절로 감겨…'},똑똑한:{idle:'앉아, 손, 엎드려! 다 할 수 있어',play:'새로운 거 가르쳐 줘!'}};
+  let pool=(B[kind]||B.idle).slice();P.traits.forEach(t=>{if(T[t]&&T[t][kind])pool.push(T[t][kind],T[t][kind])});
+  if(kind==='idle'&&P.habit)pool.push('('+P.habit+')');
+  let l=rnd(pool);if(P.tone==='mung'&&!l.startsWith('('))l=l.replace(/[.!?…~]+$/,'')+' 멍!';return l}
+
+/* ---------- 집(돌보기) ---------- */
+const LOWK={hunger:'hungry',joy:'bored',clean:'dirty',energy:'tired'};
+let hf=0,said='',sayUntil=0,hop=0;
+screens.home=()=>{
+  const d=S.dog,t=tier();
+  app.innerHTML=`<div class="top"><div class="grow"><h2>${esc(d.name)}</h2><span class="muted" id="age"></span>${getP(d).traits.length?`<div class="muted" style="font-size:13px">${esc(getP(d).traits.join(' · '))}</div>`:''}</div>
+   <span class="pill">Lv.<b id="lv">${S.lv}</b></span><span class="pill">🪙 <b id="co">${S.coins}</b></span><button class="pill" id="cam" style="font:inherit;cursor:pointer" aria-label="사진 찍기">📸</button><button class="pill" id="set" style="font:inherit;cursor:pointer" aria-label="설정">⚙️</button></div>
+  <div class="stage room room2" id="room"><div class="rug"></div><div class="prop bowl">🥣</div><div class="prop cushion"></div><div class="prop toyball" id="ball" style="left:62%;bottom:40px">🎾</div><div class="bubble" id="bb" style="z-index:60"></div><canvas class="pet" id="dc"></canvas></div>
+  <p class="muted" style="margin:0 16px">강아지를 톡 누르면 반가워하고, 바닥을 누르면 그쪽으로 와요.</p>
+  <div id="inj"></div>
+  <div class="bars">${[['hunger','배부름','#ff9f6e'],['joy','행복','#ff7fa8'],['clean','청결','#7cc7f2'],['energy','기운','#5cc6a8'],['hp','체력','#e8565b']].map(([k,t,c])=>`<div class="bar"><span>${t}</span><span class="t"><i id="b-${k}" style="background:${c}"></i></span><b id="v-${k}"></b></div>`).join('')}
+   <div class="bar"><span>경험치</span><span class="t"><i id="b-xp" style="background:#ffc94a"></i></span><b id="v-xp" style="font-size:12px"></b></div></div>
+  <div class="acts">
+   <button class="btn" data-a="feed"><span>🍖</span>밥 주기</button><button class="btn" data-a="play"><span>🎾</span>놀아 주기</button>
+   <button class="btn" data-a="bath"><span>🛁</span>목욕</button><button class="btn" data-a="sleep"><span>💤</span>재우기</button></div>
+  <p class="muted" style="margin:4px 16px">장비: ${t[3]} · ${t[1]} 등급 · 매너 ${S.manner}</p>`;
+  startPet();
+  app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>care(b.dataset.a));
+  $('#set').onclick=settings;$('#cam').onclick=snap;
+  updHome();
+};
+function updHome(){if(!$('#age'))return;const st=S.st;$('#age').textContent=ageText()+' · '+{puppy:'아기',adult:'성견',senior:'노견'}[stageOf()];
+  ['hunger','joy','clean','energy','hp'].forEach(k=>{$('#b-'+k).style.width=st[k]+'%';$('#v-'+k).textContent=Math.round(st[k])});
+  $('#b-xp').style.width=S.xp/xpNeed()*100+'%';$('#v-xp').textContent=S.xp+'/'+xpNeed();$('#co').textContent=S.coins;$('#lv').textContent=S.lv;
+  const low=Object.keys(LOWK).filter(k=>st[k]<30);
+  if(Date.now()>sayUntil){said=lineFor(low.length?LOWK[low[0]]:'idle');sayUntil=Date.now()+7000}$('#bb').textContent=said;
+  const inj=S.injuredUntil-Date.now();$('#inj').innerHTML=inj>0?`<div class="card" style="margin:0 16px;border-color:#f3b0b2">🏥 동물병원에서 치료 중이에요. ${Math.ceil(inj/1000)}초 뒤에 다시 산책할 수 있어요.</div>`:''}
+/* ---------- 방 안 강아지 움직임 ---------- */
+let PET=null;
+function startPet(){const room=$('#room'),dc=$('#dc'),ball=$('#ball'),d=S.dog,P=getP(d),PS=4,CW=GW*PS;
+  const W=()=>room.clientWidth-CW;let alive=true,raf,last=performance.now(),lastDraw=0,lastZ=0;
+  const pet={x:W()/2,y:14,tx:0,ty:14,st:'idle',until:last+1200,dir:1,fr:0,jumpT:0,sleep:false,then:null,ballN:0};
+  const fx=(t,dx=0)=>{const e=document.createElement('span');e.className='fx';e.textContent=t;e.style.left=(pet.x+CW/2+pet.dir*34+dx)+'px';e.style.bottom=(pet.y+96)+'px';room.appendChild(e);setTimeout(()=>e.remove(),1200)};
+  const sayNow=(l,ms=3500)=>{said=l;sayUntil=Date.now()+ms;const bb=$('#bb');if(bb)bb.textContent=l};
+  const set=(st,ms)=>{pet.st=st;pet.until=performance.now()+ms};
+  const goTo=(x,y,run,then)=>{pet.tx=clamp(x,0,W());pet.ty=clamp(y,6,44);pet.st=run?'run':'walk';pet.then=then||null};
+  function choose(){const w={walk:4,idle:3,sit:2,lie:1,sniff:2,spin:1,scratch:1,run:1,habit:P.habit?.7:0};
+    if(has(d,'활발한')){w.run+=3;w.spin+=2;w.lie=.3}if(has(d,'느긋한')||has(d,'잠꾸러기')){w.lie+=3;w.sit+=2;w.run=0}
+    if(has(d,'호기심 많은')){w.sniff+=3;w.walk+=2}if(has(d,'애교쟁이'))w.spin+=1;if(S.st.energy<25){w.lie+=6;w.run=0;w.spin=0}
+    let r=Math.random()*Object.values(w).reduce((a,b)=>a+b,0),k='idle';for(const [kk,v] of Object.entries(w)){r-=v;if(r<=0){k=kk;break}}
+    pet.sleep=false;
+    if(k==='walk'||k==='run')return goTo(Math.random()*W(),6+Math.random()*38,k==='run');
+    if(k==='habit'){sayNow('('+P.habit+')');return set('spin',1500)}
+    if(k==='sniff')fx('킁킁');if(k==='scratch')fx('벅벅');if(k==='spin')fx('♪');
+    if(k==='lie'){pet.sleep=S.st.energy<50||has(d,'잠꾸러기')||Math.random()<.4;return set('lie',3500+Math.random()*3500)}
+    set(k,{idle:1500+Math.random()*1500,sit:2500+Math.random()*2000,sniff:1600,spin:1300,scratch:1200}[k]||1500)}
+  function draw(now){const pose=['sit','scratch','eat'].includes(pet.st)?(pet.st==='eat'?'stand':'sit'):pet.st==='lie'?'lie':'stand';
+    const moving=pet.st==='walk'||pet.st==='run';
+    const flip=pet.st==='spin'?Math.floor(now/130)%2===0:pet.dir<0;
+    drawDog(dc,d,{s:PS,frame:pet.st==='scratch'?Math.floor(now/90)%2:pet.fr,walk:moving,pose,stage:stageOf(),collar:tier()[2],flip,
+      blink:(pet.st==='lie'&&pet.sleep)||Math.random()<.04,happy:pet.jumpT>now,sniff:pet.st==='sniff'||pet.st==='eat'})}
+  function loop(now){if(!alive)return;const dt=Math.min(.05,(now-last)/1000);last=now;
+    if(pet.st==='walk'||pet.st==='run'){const sp=(pet.st==='run'?120:has(d,'활발한')?60:42)*dt,dx=pet.tx-pet.x,dy=pet.ty-pet.y,dist=Math.hypot(dx,dy);
+      if(dist<3){const t=pet.then;pet.then=null;if(t)t();else set('idle',700+Math.random()*1200)}else{pet.x+=dx/dist*sp;pet.y+=dy/dist*sp*.6;if(Math.abs(dx)>1)pet.dir=dx<0?-1:1}}
+    else if(now>pet.until){choose()}
+    if(pet.st==='lie'&&pet.sleep&&now-lastZ>1100){lastZ=now;fx('z',-6)}
+    const fdt=pet.st==='run'?110:pet.st==='walk'?170:pet.st==='spin'?65:220;
+    if(now-lastDraw>fdt){lastDraw=now;pet.fr^=1;draw(now)}
+    let jy=0;if(pet.jumpT>now){const p=1-(pet.jumpT-now)/600;jy=Math.sin(p*Math.PI)*28}
+    dc.style.transform=`translate(${pet.x}px,${-pet.y-jy}px)`;dc.style.zIndex=String(3+Math.round(44-pet.y));
+    raf=requestAnimationFrame(loop)}
+  // 누르기
+  dc.addEventListener('click',e=>{e.stopPropagation();const now=performance.now();pet.jumpT=now+600;fx('♥');fx('♥',14);pet.sleep=false;
+    if(pet.st!=='walk'&&pet.st!=='run')set('idle',1400);sayNow(lineFor('idle'))});
+  room.addEventListener('click',e=>{if(e.target.closest('.bubble'))return;const r=room.getBoundingClientRect();if(r.bottom-e.clientY>r.height*.5)return;
+    pet.sleep=false;goTo(e.clientX-r.left-CW/2,r.bottom-e.clientY-40,has(d,'활발한'),()=>{set('sit',1800);fx('!')})});
+  // 돌보기 장면
+  PET={act(a){pet.sleep=false;
+    if(a==='feed')goTo(0,10,true,()=>{set('eat',2200);pet.dir=-1;fx('냠',-30);setTimeout(()=>fx('냠',-30),700);setTimeout(()=>fx('냠',-30),1400)});
+    if(a==='sleep')goTo(W()-6,8,false,()=>{pet.sleep=true;pet.dir=-1;set('lie',4500)});
+    if(a==='bath'){set('spin',1600);['🫧','🫧','🫧'].forEach((b,i)=>setTimeout(()=>fx(b,(i-1)*22),i*300))}
+    if(a==='play'){pet.ballN=0;const throwBall=()=>{const bx=20+Math.random()*(room.clientWidth-60),by=14+Math.random()*30;ball.style.left=bx+'px';ball.style.bottom=by+'px';
+        goTo(bx-CW/2,by-10,true,()=>{pet.jumpT=performance.now()+600;fx('♪');if(++pet.ballN<3)setTimeout(throwBall,350);else set('sit',1500)})};throwBall()}}};
+  draw(last);raf=requestAnimationFrame(loop);
+  cleanup=()=>{alive=false;cancelAnimationFrame(raf);PET=null}}
+
+function care(a){const st=S.st,n=S.dog.name;
+  const map={feed:['hunger',30,'냠냠! 맛있어요',{energy:5}],play:['joy',25,'신난다! 공 던져 줘요!',{energy:-10,hunger:-5}],bath:['clean',40,'뽀송뽀송해졌어요',{joy:-5}],sleep:['energy',40,'새근새근… 푹 잤어요',{}]};
+  let [k,v,msg,side]=map[a];
+  if(st[k]>=95){said={feed:'배불러!',play:'조금 쉬고 싶어',bath:'이미 깨끗해!',sleep:'하나도 안 졸려!'}[a]+(getP(S.dog).tone==='mung'?' 멍!':'');sayUntil=Date.now()+3000;updHome();return}
+  if(a==='play'&&st.energy<15){said='너무 졸려서 못 놀겠어…'+(getP(S.dog).tone==='mung'?' 멍!':'');sayUntil=Date.now()+3000;updHome();return}
+  const d=S.dog,P=getP(d);let line=lineFor(a);
+  if(a==='bath'&&/목욕/.test(P.hate)){side={...side,joy:-12};line=(P.call||'주인')+' 미워! 목욕 싫단 말이야!'+(P.tone==='mung'?' 멍!':'')}
+  if(a==='play'&&has(d,'활발한'))side={...side,joy:10};
+  if(a==='feed'&&has(d,'먹보'))side={...side,joy:6};
+  st[k]=clamp(st[k]+v,0,100);for(const s in side)st[s]=clamp(st[s]+side[s],0,100);
+  said=line;sayUntil=Date.now()+3500;if(PET)PET.act(a);addXP(5);updHome()}
+function settings(){modal(`<h2>설정 (데모용)</h2><p class="muted">발표할 때 빠르게 보여 주려고 넣은 기능이에요.</p>
+  <div class="grid2" style="margin-top:12px"><button class="btn ghost" id="s1">시간 +1개월</button><button class="btn ghost" id="s2">레벨 +1</button></div>
+  <button class="btn ghost" id="s4" style="width:100%;margin-top:10px">✏️ 우리 아이 모습 직접 그리기</button>
+  <button class="btn ghost" id="s3" style="width:100%;margin-top:10px">처음부터 다시 만들기</button>
+  <button class="btn" id="s0" style="width:100%;margin-top:10px">닫기</button>`,(m,close)=>{
+  m.querySelector('#s1').onclick=()=>{S.dog.ageOff+=30.4;save();close();toast('한 달이 지났어요: '+ageText());tick();if(cur==='home')updHome()};
+  m.querySelector('#s2').onclick=()=>{addXP(xpNeed()-S.xp);close();go('home')};
+  m.querySelector('#s3').onclick=()=>{m.querySelector('.card').innerHTML=`<h2>정말 처음부터 할까요?</h2><p class="muted">지금 강아지와 기록이 모두 지워져요.</p><div class="grid2" style="margin-top:12px"><button class="btn ghost" id="n">아니요</button><button class="btn" id="y">처음부터</button></div>`;
+    m.querySelector('#n').onclick=close;m.querySelector('#y').onclick=()=>{S=null;try{localStorage.removeItem('beanpaw-demo')}catch(e){}draft={mode:'adopt'};close();go('intro')}};
+  m.querySelector('#s4').onclick=()=>{close();pixelEditor(S.dog,S.dog.photo,stageOf(),g=>{S.dog.custom=g;save();go('home');toast('새 모습으로 바꿨어요')})};
+  m.querySelector('#s0').onclick=close})}
+function oneYear(){const n=esc(S.dog.name);modal(`<div class="em">🎂</div><h2>${n}가 1살이 됐어요!</h2><p class="muted">이제 중성화나 교배를 선택할 수 있어요. 정답은 없으니 우리 아이에게 맞는 쪽을 골라 주세요.</p>
+  <div style="display:grid;gap:10px;margin-top:12px"><button class="btn mint" id="c1">중성화하기<br><span style="font-size:13px">짧게 회복한 뒤 건강 배지를 받아요</span></button>
+  <button class="btn" id="c2">교배하기<br><span style="font-size:13px">마을 강아지 '두부'와 만나요 (NPC)</span></button><button class="btn ghost" id="c3">아직 정하지 않을래요</button></div>`,(m,close)=>{
+  m.querySelector('#c1').onclick=()=>{S.choice1='neuter';S.inv.push('💚 건강 배지');save();close();modal(`<div class="em">💚</div><h2>푹 쉬고 회복했어요</h2><p class="muted">건강 배지를 가방에 넣었어요.</p><button class="btn" style="width:100%">좋아요</button>`,(m2,c2)=>m2.querySelector('button').onclick=c2)};
+  m.querySelector('#c2').onclick=()=>{S.choice1='breed';S.inv.push('🐶 아기 강아지 사진 카드 (2마리)');addXP(30);close();modal(`<div class="em">🐶🐶</div><h2>두부와 친해졌어요</h2><p class="muted">아기 강아지 두 마리가 왔어요! 지금은 사진 카드로 가방에 보관하고, 다음 버전에서 직접 키우거나 입양 보낼 수 있어요.</p><button class="btn" style="width:100%">좋아요</button>`,(m2,c2)=>m2.querySelector('button').onclick=c2)};
+  m.querySelector('#c3').onclick=()=>{S.choice1='later';save();close()}})}
+
+/* ---------- 산책 ---------- */
+const STEP_SEG=1000,CAP=20000;
+const COURSES=[
+ {id:1,name:'동네 공원',lv:1,seg:3,ic:'🌳',col:'#d9f2c9',bg:'linear-gradient(#cdeeff 0 55%,#bfe3a6 55%)',deco:'🌳🌼🏡🌷🌳🌼🏡🌷',coins:30,xp:40,rare:[.12,'🍀 네잎클로버 목걸이 (희귀)'],
+  ev:['treat','friend','poop','squirrel']},
+ {id:2,name:'한강 산책로',lv:3,seg:5,ic:'🌉',col:'#ffe0c9',bg:'linear-gradient(#ffcfa8 0 40%,#ffe9d6 40% 52%,#8fcbef 52% 66%,#d6c4a8 66%)',deco:'🌉🚲🌸🛶🌉🚲🌸🛶',coins:60,xp:80,rare:[.25,'🧣 한강 노을 반다나 (희귀)'],
+  ev:['bike','pigeon','poop','treat2','friend']},
+ {id:3,name:'뒷산 둘레길',lv:15,ic:'⛰️',col:'#e6e0f5',lock:'뱀·벌집·낯선 개'},
+ {id:4,name:'깊은 숲',lv:30,ic:'🌲',col:'#d8eadf',lock:'사나운 들개 무리 · 방어복 필요'},
+ {id:5,name:'멧돼지 계곡',lv:50,ic:'🐗',col:'#f3dccf',lock:'멧돼지 · 고급 방어복 필요'}];
+screens.walk=()=>{const inj=S.injuredUntil>Date.now();
+  app.innerHTML=`<div class="top"><h2 class="grow">산책 코스</h2><span class="pill">👣 오늘 ${S.stepsToday.toLocaleString()}보</span></div>
+  <p class="muted" style="margin:0 16px 8px">실제로 1,000걸음을 걸으면 코스 한 구간을 가요. 하루 보상은 20,000보까지예요.</p>
+  ${inj?`<div class="card" style="margin:0 16px 10px;border-color:#f3b0b2">🏥 치료 중이라 지금은 산책을 못 가요.</div>`:''}
+  <div style="display:grid;gap:10px;padding:0 16px">${COURSES.map(c=>{const ok=!c.lock&&S.lv>=c.lv&&!inj;
+   return `<div class="card course"><div class="ic" style="background:${c.col}">${c.ic}</div><div><h3>${c.id}단계 · ${c.name}</h3><span class="muted">${c.lock?'Lv.'+c.lv+' · '+c.lock:c.seg+'구간 · 보상 '+c.coins+'코인'+(S.lv<c.lv?' · Lv.'+c.lv+'부터':'')}</span></div>
+   ${c.lock?'<span class="muted">🔒</span>':`<button class="btn ${ok?'':'ghost'}" data-c="${c.id}" ${ok?'':'disabled'} style="min-height:44px">가기</button>`}</div>`}).join('')}</div>
+  <p class="muted" style="margin:12px 16px">3~5단계는 다음 버전에서 열려요.</p>`;
+  app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>bagCheck(COURSES.find(c=>c.id==b.dataset.c)))};
+function bagCheck(c){modal(`<div class="em">🎒</div><h2>가방 챙기기</h2><p class="muted">${c.name}에 가기 전에 챙길 것을 골라요.</p>
+  <label class="check"><input type="checkbox" id="k1">🛍️ 배변봉투</label><label class="check"><input type="checkbox" id="k2">💧 물병</label><label class="check"><input type="checkbox" id="k3">🦴 간식</label>
+  <div class="grid2" style="margin-top:12px"><button class="btn ghost" id="x">취소</button><button class="btn" id="o">출발!</button></div>`,(m,close)=>{
+  m.querySelector('#x').onclick=close;m.querySelector('#o').onclick=()=>{W={c,bag:{poop:m.querySelector('#k1').checked,water:m.querySelector('#k2').checked,treat:m.querySelector('#k3').checked},steps:0,seg:0,found:[],q:[],coins:0,noReward:false};close();go('walking');setTimeout(()=>toast(S.dog.name+': '+lineFor('walk')),300)}})}
+let W=null;
+screens.walking=()=>{const c=W.c;
+  app.innerHTML=`<div class="top"><h2 class="grow">${c.name}</h2><span class="pill">❤️ <b id="hp">${Math.round(S.st.hp)}</b></span></div>
+  <div class="stage walk" id="ws" style="background:${c.bg}"><div class="scroll-deco">${c.deco}${c.deco}</div><canvas class="dog" id="wd"></canvas></div>
+  <div class="segs" id="sg">${Array.from({length:c.seg},()=>'<i></i>').join('')}</div>
+  <div class="big" id="st">0</div><p class="muted" style="text-align:center;margin:0">이번 산책 걸음 · 다음 구간까지 <span id="nx">1,000</span>보</p>
+  <div class="pad" style="display:grid;gap:10px"><button class="btn mint" id="step" style="font-size:19px">👟 걸었어요 +250보</button>
+  <p class="muted" style="margin:0">데모에서는 버튼으로 걸음을 넣어요. Android 앱에서는 Health Connect 걸음 수와 GPS 이동 거리를 비교해 흔들기 치팅을 걸러내요.</p>
+  <button class="btn ghost" id="quit">산책 그만하기</button></div>`;
+  const wd=$('#wd'),ws=$('#ws');let f=0,moving=0;
+  const an=()=>{f^=1;const mv=moving>Date.now();ws.classList.toggle('walking',mv);drawDog(wd,S.dog,{s:6,frame:mv?f:0,walk:mv,stage:stageOf(),collar:tier()[2],blink:!mv&&Math.random()<.1})};
+  an();tmr=setInterval(an,260);cleanup=()=>clearInterval(tmr);
+  $('#step').onclick=()=>{if(modalOpen)return;moving=Date.now()+1600;addSteps(250)};
+  $('#quit').onclick=()=>finishWalk(false);
+  updWalk()};
+function updWalk(){if(!$('#st'))return;$('#st').textContent=W.steps.toLocaleString();$('#nx').textContent=Math.max(0,(W.seg+1)*STEP_SEG-W.steps).toLocaleString();
+  $('#sg').querySelectorAll('i').forEach((e,i)=>e.classList.toggle('on',i<W.seg));$('#hp').textContent=Math.round(S.st.hp)}
+function addSteps(n){if(S.stepsToday>=CAP&&!W.noReward){W.noReward=true;toast('오늘 보상 한도 20,000보에 도달했어요. 이후 걸음은 기록만 해요')}
+  S.stepsToday+=n;W.steps+=n;save();
+  while(W.steps>=(W.seg+1)*STEP_SEG&&W.seg<W.c.seg){W.seg++;W.q.push(rnd(W.c.ev))}
+  updWalk();runQueue()}
+async function runQueue(){if(modalOpen||!W.q.length){if(!modalOpen&&W.seg>=W.c.seg&&!W.q.length)finishWalk(true);return}
+  const e=W.q.shift();await walkEvent(e);if(cur==='walking'){updWalk();runQueue()}}
+function info(em,title,txt){return new Promise(res=>modal(`<div class="em">${em}</div><h2>${title}</h2><p class="muted">${txt}</p><button class="btn" style="width:100%">계속 걷기</button>`,(m,close)=>m.querySelector('button').onclick=()=>{close();res()}))}
+async function walkEvent(e){const n=esc(S.dog.name);
+  if(e==='treat'){W.found.push('🦴 강아지 껌');return info('🦴','간식 발견!',`풀숲에서 강아지 껌을 찾았어요.`)}
+  if(e==='treat2'){W.found.push('🎾 반짝이 테니스공 (고급)');return info('🎾','고급 아이템 발견!','강가 벤치 밑에서 반짝이 테니스공을 찾았어요.')}
+  const d=S.dog,P=getP(d),call=esc(P.call||'주인');
+  if(e==='squirrel'){const cu=has(d,'호기심 많은');S.st.joy=clamp(S.st.joy+(cu?15:8),0,100);return info('🐿️','다람쥐다!',cu?`호기심 많은 ${n}가 다람쥐를 따라 나무 밑까지 킁킁! 겨우 붙잡았어요.`:`${n}가 쫓아가려는 걸 잘 붙잡았어요. 신나서 꼬리를 흔들어요.`)}
+  if(e==='friend'){let t=`옆집 강아지 '보리'가 인사해요.`,j=10;
+    if(has(d,'겁쟁이'))t=`보리를 보자마자 ${n}가 ${call} 다리 뒤에 숨었어요. 그래도 꼬리는 살랑살랑.`;
+    else if(has(d,'질투쟁이'))t=`보리가 다가오자 ${n}가 ${call} 다리에 딱 붙어서 비켜 주지 않아요.`;
+    else if(has(d,'활발한')){t=`${n}가 보리랑 공원을 세 바퀴나 뛰어다녔어요!`;j=18}
+    if(W.bag.treat)t+=P.like?` 챙겨 온 ${esc(P.like)}를 나눠 먹었어요.`:' 챙겨 온 간식을 나눠 먹었어요.';
+    S.st.joy=clamp(S.st.joy+j+(W.bag.treat?5:0),0,100);return info('🐕','친구를 만났어요',t)}
+  if(e==='poop'){if(W.bag.poop){S.manner++;W.coins+=5;return info('🛍️','응가를 했어요!','챙겨 온 배변봉투로 깨끗이 치웠어요. 매너 견주 +1, 코인 +5')}
+    S.manner--;addCoins(-20);return info('💩','봉투가 없어요…','지나가던 주민이 눈살을 찌푸려요. 벌금 20코인, 매너 -1. 다음엔 꼭 챙겨요!')}
+  if(e==='bike'||e==='pigeon'){const B=e==='bike'?{em:'🚲',t:'자전거가 빠르게 다가와요!',dmg:25,ms:1500}:{em:'🕊️',t:'비둘기 떼가 날아들어요!',dmg:12,ms:1800};if(has(S.dog,'똑똑한'))B.ms+=300;if(has(S.dog,'겁쟁이'))B.ms-=150;
+    return new Promise(res=>{let done=false,to;modal(`<div class="em">${B.em}</div><h2>${B.t}</h2><p class="muted">시간 안에 버튼을 눌러 피해요</p><div class="timer"><i id="tm"></i></div><div style="position:relative;height:120px" id="ar"><button class="btn dodge-btn" id="dg">피하기!</button></div>`,(m,close)=>{
+      const ar=m.querySelector('#ar'),dg=m.querySelector('#dg'),tm=m.querySelector('#tm');
+      requestAnimationFrame(()=>{const w=ar.clientWidth-dg.offsetWidth,h=ar.clientHeight-dg.offsetHeight;dg.style.left=Math.random()*w+'px';dg.style.top=Math.random()*h+'px';tm.style.transition=`width ${B.ms}ms linear`;tm.style.width='0%'});
+      const end=async ok=>{if(done)return;done=true;clearTimeout(to);close();
+        if(ok){await info('✨','휴, 잘 피했어요!',`${n}가 무사해요.`)}
+        else{S.st.hp=clamp(S.st.hp-B.dmg,0,100);save();updWalk();
+          if(S.st.hp<=0){S.st.hp=0;S.injuredUntil=Date.now()+120000;save();await info('🏥','다쳐서 병원에 왔어요',`${n}가 다쳤지만 금방 나을 거예요. 2분(데모) 동안 치료하고 다시 산책할 수 있어요.`);finishWalk(false,true);return}
+          await info('🤕','살짝 다쳤어요',`체력이 ${B.dmg} 줄었어요. 체력이 0이 되면 병원에 가야 해요.`)}
+        res()};
+      dg.onclick=()=>end(true);to=setTimeout(()=>end(false),B.ms)})})}
+}
+function finishWalk(done,hurt){if(cur!=='walking')return;const c=W.c,ratio=W.seg/c.seg;
+  let coins=Math.round(c.coins*ratio)+W.coins,xp=Math.round(c.xp*ratio);
+  if(done&&Math.random()<c.rare[0])W.found.push(c.rare[1]);
+  if(W.noReward){coins=0;xp=0}
+  S.st.energy=clamp(S.st.energy-15-(W.bag.water?0:10),0,100);S.st.joy=clamp(S.st.joy+20*ratio,0,100);S.st.hunger=clamp(S.st.hunger-10,0,100);
+  S.inv.push(...W.found);addCoins(coins);
+  const fd=W.found;const steps=W.steps;W=null;cur='done';
+  modal(`<div class="em">${done?'🏁':hurt?'🏥':'🏠'}</div><h2>${done?'산책 완주!':'산책을 마쳤어요'}</h2>
+  <p class="muted">${steps.toLocaleString()}보 · 코인 +${coins} · 경험치 +${xp}${!done&&!hurt?' (간 만큼만 보상)':''}</p>
+  ${fd.length?`<div class="card" style="text-align:left;margin-top:8px"><b>주운 아이템</b><ul class="inv">${fd.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`:''}
+  <button class="btn" style="width:100%;margin-top:12px">집으로</button>`,(m,close)=>m.querySelector('button').onclick=()=>{close();addXP(xp);go('home')})}
+
+/* ---------- 놀이(미니게임) ---------- */
+const GAMES=[['pm','🐶','멍멍 짝꿍 찾기','같은 친구 3개를 이어 맞춰요'],['bb','🏠','멍블록 하우스','블록을 쌓아 개집을 지어요'],['pd','💩','뿌직 피하기','떨어지는 응가를 피해요']];
+screens.games=()=>{app.innerHTML=`<div class="top"><h2 class="grow">놀이터</h2><span class="pill">🪙 ${S.coins}</span></div>
+  <p class="muted" style="margin:0 16px 10px">산책 사이에 쉬어 가요. 점수만큼 코인과 경험치를 받아요.</p>
+  <div style="display:grid;gap:10px;padding:0 16px">${GAMES.map(([k,ic,t,s])=>`<div class="card course"><div class="ic" style="background:#ffe6d4">${ic}</div><div><h3>${t}</h3><span class="muted">${s}</span></div><button class="btn" data-g="${k}" style="min-height:44px">하기</button></div>`).join('')}</div>`;
+  app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>go('g-'+b.dataset.g))};
+function gameOver(name,score,coins,xp,extra=''){addCoins(coins);modal(`<div class="em">🏆</div><h2>${name} 끝!</h2><p class="big" style="margin:6px 0">${score.toLocaleString()}</p><p class="muted">${extra}코인 +${coins} · 경험치 +${xp}</p>
+  <div class="grid2" style="margin-top:12px"><button class="btn ghost" id="a">놀이터로</button><button class="btn" id="b">한 번 더</button></div>`,(m,close)=>{
+  m.querySelector('#a').onclick=()=>{close();addXP(xp);go('games')};m.querySelector('#b').onclick=()=>{close();addXP(xp);go(cur)}})}
+
+/* 멍멍 짝꿍 찾기 (매치3) */
+screens['g-pm']=()=>{const N=7,T=['🐶','🦴','🎾','🍖','🐾'];let g=[],sel=-1,moves=20,score=0,busy=false,alive=true;
+  app.innerHTML=`<div class="top"><button class="btn ghost" id="bk" style="min-height:40px;padding:6px 12px">←</button><h2 class="grow">멍멍 짝꿍 찾기</h2><span class="pill">남은 횟수 <b id="mv">20</b></span><span class="pill">⭐ <b id="sc">0</b></span></div>
+  <div class="pm" id="pm"></div><p class="muted" style="margin:0 16px">이웃한 두 칸을 차례로 눌러 자리를 바꿔요. 같은 그림 3개가 줄을 서면 사라져요.</p>`;
+  const pm=$('#pm');cleanup=()=>{alive=false};$('#bk').onclick=()=>go('games');
+  const at=(r,c)=>g[r*N+c];
+  do{g=Array.from({length:N*N},()=>rnd(T))}while(find().size);
+  function find(){const s=new Set();for(let r=0;r<N;r++)for(let c=0;c<N;c++){const v=at(r,c);if(!v)continue;
+    if(c<N-2&&at(r,c+1)===v&&at(r,c+2)===v){let k=c;while(k<N&&at(r,k)===v){s.add(r*N+k);k++}}
+    if(r<N-2&&at(r+1,c)===v&&at(r+2,c)===v){let k=r;while(k<N&&at(k,c)===v){s.add(k*N+c);k++}}}return s}
+  const draw=(pop)=>{pm.innerHTML=g.map((v,i)=>`<div data-i="${i}" class="${i===sel?'sel':''} ${pop&&pop.has(i)?'pop':''}">${v||''}</div>`).join('');$('#mv').textContent=moves;$('#sc').textContent=score};
+  async function resolve(){let combo=1,m;while(alive&&(m=find()).size){draw(m);await sleep(230);m.forEach(i=>g[i]=null);score+=m.size*10*combo;combo++;
+    for(let c=0;c<N;c++){const col=[];for(let r=N-1;r>=0;r--)if(at(r,c))col.push(at(r,c));for(let r=N-1,k=0;r>=0;r--,k++)g[r*N+c]=col[k]||rnd(T)}
+    draw();await sleep(180)}}
+  pm.onclick=async e=>{const d=e.target.closest('[data-i]');if(!d||busy||moves<=0)return;const i=+d.dataset.i;
+    if(sel<0){sel=i;draw();return}
+    const a=sel;sel=-1;const ra=Math.floor(a/N),ca=a%N,rb=Math.floor(i/N),cb=i%N;
+    if(Math.abs(ra-rb)+Math.abs(ca-cb)!==1){sel=i;draw();return}
+    busy=true;[g[a],g[i]]=[g[i],g[a]];draw();await sleep(150);
+    if(!find().size){[g[a],g[i]]=[g[i],g[a]];draw();busy=false;return}
+    moves--;await resolve();busy=false;draw();
+    if(moves<=0&&alive)gameOver('멍멍 짝꿍 찾기',score,Math.floor(score/40),Math.min(40,Math.floor(score/30)))};
+  draw()};
+
+/* 멍블록 하우스 (블록 쌓기) */
+screens['g-bb']=()=>{const C=10,R=18,Z=22;const SH=[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[0,1,1],[1,1,0]],[[1,1,0],[0,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]]];
+  const COL=['#7cc7f2','#ffc94a','#c79be8','#5cc6a8','#ff8f8f','#5b8def','#ff9f6e'];
+  app.innerHTML=`<div class="top"><button class="btn ghost" id="bk" style="min-height:40px;padding:6px 12px">←</button><h2 class="grow">멍블록 하우스</h2><span class="pill">🏠 <b id="fl">0</b>층</span><span class="pill">⭐ <b id="sc">0</b></span></div>
+  <div class="gamebox" style="max-width:250px;margin:8px auto"><canvas id="cv" width="${C*Z}" height="${R*Z}"></canvas></div>
+  <div class="pad4"><button class="btn ghost" data-k="l">◀</button><button class="btn ghost" data-k="r">▶</button><button class="btn ghost" data-k="t">↻</button><button class="btn" data-k="d">▼</button></div>`;
+  const cv=$('#cv'),x=cv.getContext('2d');let b=Array.from({length:R},()=>Array(C).fill(0)),p,score=0,lines=0,over=false;
+  const rot=m=>m[0].map((_,i)=>m.map(r=>r[i]).reverse());
+  const fits=(m,px,py)=>m.every((r,j)=>r.every((v,i)=>!v||(px+i>=0&&px+i<C&&py+j<R&&(py+j<0||!b[py+j][px+i]))));
+  const spawn=()=>{const k=Math.floor(Math.random()*7);p={m:SH[k],c:k+1,x:3,y:-1};if(!fits(p.m,p.x,p.y+1)){over=true}};
+  const cell=(i,j,c)=>{x.fillStyle=COL[c-1];x.fillRect(i*Z+1,j*Z+1,Z-2,Z-2);x.fillStyle='rgba(255,255,255,.45)';x.fillRect(i*Z+3,j*Z+3,Z-6,4);x.fillStyle='rgba(0,0,0,.12)';x.fillRect(i*Z+1,j*Z+Z-5,Z-2,3)};
+  const draw=()=>{x.fillStyle='#fff6ee';x.fillRect(0,0,cv.width,cv.height);x.strokeStyle='#f3e2d4';for(let i=1;i<C;i++){x.beginPath();x.moveTo(i*Z,0);x.lineTo(i*Z,R*Z);x.stroke()}
+    b.forEach((r,j)=>r.forEach((v,i)=>v&&cell(i,j,v)));if(p)p.m.forEach((r,j)=>r.forEach((v,i)=>v&&p.y+j>=0&&cell(p.x+i,p.y+j,p.c)));$('#sc').textContent=score;$('#fl').textContent=lines};
+  const lock=()=>{p.m.forEach((r,j)=>r.forEach((v,i)=>{if(v&&p.y+j>=0)b[p.y+j][p.x+i]=p.c;else if(v)over=true}));
+    let n=0;b=b.filter(r=>{if(r.every(v=>v)){n++;return false}return true});while(b.length<R)b.unshift(Array(C).fill(0));
+    if(n){lines+=n;score+=[0,100,300,500,800][n];toast(n>1?n+'줄 한 번에! 멋진 개집이에요':'한 층 완성!')}spawn()};
+  const step=()=>{if(over)return end();if(fits(p.m,p.x,p.y+1))p.y++;else lock();draw();if(over)end()};
+  const act=k=>{if(over||!p)return;if(k==='l'&&fits(p.m,p.x-1,p.y))p.x--;if(k==='r'&&fits(p.m,p.x+1,p.y))p.x++;
+    if(k==='t'){const m=rot(p.m);for(const o of [0,-1,1,-2,2])if(fits(m,p.x+o,p.y)){p.m=m;p.x+=o;break}}
+    if(k==='d'){if(fits(p.m,p.x,p.y+1)){p.y++;score+=1}else lock()}draw()};
+  let speed=650,iv=setInterval(step,speed),ended=false;
+  function end(){if(ended)return;ended=true;clearInterval(iv);gameOver('멍블록 하우스',score,lines*5+Math.floor(score/100),Math.min(40,lines*6+5),'개집 '+lines+'층 · ')}
+  const key=e=>{const m={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'t',ArrowDown:'d'}[e.key];if(m){e.preventDefault();act(m)}};document.addEventListener('keydown',key);
+  let tx,ty;cv.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+  cv.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)<20&&Math.abs(dy)<20)act('t');else if(Math.abs(dx)>Math.abs(dy))act(dx>0?'r':'l');else if(dy>0)act('d')});
+  app.querySelectorAll('[data-k]').forEach(bt=>bt.onclick=()=>act(bt.dataset.k));
+  $('#bk').onclick=()=>go('games');
+  const sp=setInterval(()=>{if(speed>220&&lines>0){speed=Math.max(220,650-lines*35);clearInterval(iv);if(!over)iv=setInterval(step,speed)}},3000);
+  cleanup=()=>{ended=true;clearInterval(iv);clearInterval(sp);document.removeEventListener('keydown',key)};
+  spawn();draw()};
+
+/* 뿌직 피하기 */
+screens['g-pd']=()=>{const Wd=320,Ht=440;
+  app.innerHTML=`<div class="top"><button class="btn ghost" id="bk" style="min-height:40px;padding:6px 12px">←</button><h2 class="grow">뿌직 피하기</h2><span class="pill" id="lf">❤️❤️❤️</span><span class="pill">⭐ <b id="sc">0</b></span></div>
+  <div class="gamebox"><canvas id="cv" width="${Wd}" height="${Ht}"></canvas></div>
+  <div class="grid2" style="margin:10px 16px"><button class="btn ghost" id="L">◀ 왼쪽</button><button class="btn ghost" id="R">오른쪽 ▶</button></div>
+  <p class="muted" style="margin:0 16px">화면을 끌거나 버튼을 눌러 움직여요. 황금 뼈다귀는 +50점!</p>`;
+  const cv=$('#cv'),x=cv.getContext('2d');const sp=[0,1].map(f=>{const c=document.createElement('canvas');drawDog(c,S.dog,{s:2,frame:f,walk:true,stage:stageOf(),collar:tier()[2]});return c});
+  let px=Wd/2,tgt=px,dir=1,items=[],lives=3,t0=performance.now(),last=t0,spawnT=0,bonus=0,inv=0,raf,alive=true,hold=0,fr=0;
+  const poop=(X,Y,r)=>{x.fillStyle='#8b5a2b';[[0,r*.55,r],[0,0,r*.75],[0,-r*.5,r*.5]].forEach(([a,b2,rr])=>{x.beginPath();x.ellipse(X+a,Y+b2,rr,rr*.62,0,0,7);x.fill()});
+    x.fillStyle='#fff';x.fillRect(X-r*.4,Y+r*.25,3,3);x.fillRect(X+r*.2,Y+r*.25,3,3);x.fillStyle='rgba(255,255,255,.35)';x.fillRect(X-r*.3,Y-r*.6,r*.4,2)};
+  const bone=(X,Y)=>{x.fillStyle='#f2b705';x.fillRect(X-10,Y-3,20,6);[[-10,-4],[-10,4],[10,-4],[10,4]].forEach(([a,b2])=>{x.beginPath();x.arc(X+a,Y+b2,4.5,0,7);x.fill()})};
+  function loop(now){if(!alive)return;const dt=Math.min(50,now-last)/1000;last=now;const el=(now-t0)/1000;
+    if(hold)tgt=clamp(tgt+hold*260*dt,30,Wd-30);const dx=tgt-px;if(Math.abs(dx)>1)dir=dx>0?1:-1;px+=dx*Math.min(1,dt*10);
+    spawnT-=dt;if(spawnT<=0){spawnT=Math.max(.22,.9-el*.02);const gold=Math.random()<.08;items.push({x:20+Math.random()*(Wd-40),y:-20,v:120+el*6+Math.random()*60,r:gold?10:11+Math.random()*5,gold})}
+    items.forEach(i=>i.y+=i.v*dt);
+    const hx=px-22,hy=Ht-58,hw=44,hh=40;
+    items=items.filter(i=>{if(i.y-i.r<hy+hh&&i.y+i.r>hy&&i.x+i.r>hx&&i.x-i.r<hx+hw){if(i.gold){bonus+=50;toast('황금 뼈다귀! +50');return false}
+      if(now>inv){lives--;inv=now+1000;$('#lf').textContent='❤️'.repeat(Math.max(0,lives))+'🤍'.repeat(3-Math.max(0,lives))}return false}return i.y<Ht+30});
+    const score=Math.floor(el*10)+bonus;$('#sc').textContent=score;
+    x.fillStyle='#d9f0ff';x.fillRect(0,0,Wd,Ht);x.fillStyle='#bfe3a6';x.fillRect(0,Ht-26,Wd,26);x.fillStyle='#a5d48a';for(let i=0;i<Wd;i+=16)x.fillRect(i,Ht-26,8,4);
+    items.forEach(i=>i.gold?bone(i.x,i.y):poop(i.x,i.y,i.r));
+    fr=(Math.floor(now/180))%2;if(!(now<inv&&Math.floor(now/90)%2)){x.save();if(dir<0){x.translate(px,0);x.scale(-1,1);x.translate(-px,0)}x.drawImage(sp[fr],px-44,Ht-70);x.restore()}
+    if(lives<=0){alive=false;gameOver('뿌직 피하기',score,Math.floor(score/20),Math.min(40,Math.floor(score/15)),Math.floor(el)+'초 버팀 · ');return}
+    raf=requestAnimationFrame(loop)}
+  const pos=e=>{const r=cv.getBoundingClientRect();tgt=clamp((e.clientX-r.left)/r.width*Wd,30,Wd-30)};
+  cv.addEventListener('pointerdown',e=>{pos(e);cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')pos(e)});
+  const hb=(id,v)=>{const b=$(id);b.onpointerdown=()=>hold=v;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>{if(hold===v)hold=0}};hb('#L',-1);hb('#R',1);
+  const key=e=>{if(e.key==='ArrowLeft')hold=-1;if(e.key==='ArrowRight')hold=1},ku=()=>hold=0;document.addEventListener('keydown',key);document.addEventListener('keyup',ku);
+  $('#bk').onclick=()=>go('games');
+  cleanup=()=>{alive=false;cancelAnimationFrame(raf);document.removeEventListener('keydown',key);document.removeEventListener('keyup',ku)};
+  raf=requestAnimationFrame(loop)};
+
+/* ---------- 가방 ---------- */
+screens.bag=()=>{const t=tier();const counts={};S.inv.forEach(i=>counts[i]=(counts[i]||0)+1);
+  app.innerHTML=`<div class="top"><h2 class="grow">가방</h2><span class="pill">🪙 ${S.coins}</span></div>
+  <div class="pad" style="display:grid;gap:12px;padding-top:4px">
+  <div class="card" style="display:grid;grid-template-columns:${S.dog.photo?'84px ':''}minmax(0,1fr);gap:12px;align-items:start">${S.dog.photo?`<img src="${S.dog.photo}" alt="${esc(S.dog.name)} 사진" style="width:84px;height:84px;object-fit:cover;border-radius:16px;border:2px solid var(--line)">`:''}
+   <div><h3>${esc(S.dog.name)}</h3><p class="muted" style="margin:4px 0 8px">${(()=>{const P=getP(S.dog);return [P.traits.join(' · ')||'성격 미정',P.like&&'좋아하는 간식 '+P.like,P.toy&&'장난감 '+P.toy,P.hate&&'싫어하는 것 '+P.hate].filter(Boolean).map(esc).join('<br>')})()}</p>
+   <button class="btn ghost" id="pe" style="min-height:42px;padding:6px 12px;font-size:15px">성격 · 말투 바꾸기</button></div></div>
+  <div class="card"><h3>장비 · ${t[1]} 등급</h3><p class="muted" style="margin:6px 0">지금 차고 있는 장비: <b style="color:${t[2]}">${t[3]}</b>. 레벨이 오르면 바뀌어서, 보는 사람이 바로 고수인지 알 수 있어요.</p>
+   <div class="row">${TIERS.map(x=>`<span class="pill" style="border-color:${x[2]};${S.lv>=x[0]?'':'opacity:.45'}">Lv.${x[0]} ${x[1]}</span>`).join('')}</div></div>
+  <div class="card"><h3>주운 아이템</h3>${S.inv.length?`<ul class="inv">${Object.entries(counts).map(([k,v])=>`<li>${esc(k)}${v>1?' × '+v:''}</li>`).join('')}</ul>`:'<p class="muted">아직 없어요. 산책을 나가 보세요!</p>'}</div>
+  <div class="card"><h3>사진 앨범</h3><p class="muted" style="margin:6px 0">집에서 📸로 찍은 사진은 Beanpaw 서버 앨범에 보관돼요(데모에서는 이 브라우저). 마음에 드는 사진만 폰에 저장하세요.</p>
+   ${S.album.length?`<div class="grid2" id="alb">${S.album.map((p,i)=>`<div><img src="${p.img}" alt="" style="width:100%;border-radius:12px;border:2px solid var(--line)"><div class="grid2" style="gap:6px;margin-top:4px"><button class="btn mint" data-sv="${i}" style="min-height:40px;padding:6px;font-size:14px">폰에 저장</button><button class="btn ghost" data-rm="${i}" style="min-height:40px;padding:6px;font-size:14px">지우기</button></div></div>`).join('')}</div>`:'<p class="muted">아직 사진이 없어요. 집 화면 위쪽 📸를 눌러 보세요.</p>'}</div>
+  <div class="card"><h3>기록</h3><p class="muted" style="margin:6px 0">매너 점수 ${S.manner} · 오늘 걸음 ${S.stepsToday.toLocaleString()} / 20,000보 · 레벨 ${S.lv}</p></div>
+  <div class="card"><h3>꾸미기 상점</h3><p class="muted" style="margin:6px 0">옷, 모자, 방 꾸미기는 다음 버전에서 열려요. 예쁜 꾸미기 아이템은 능력치 없이 모양만 바꿔요.</p></div></div>`;
+  $('#pe').onclick=()=>{const P=JSON.parse(JSON.stringify(getP(S.dog)));const keep=S.dog.lines;modal(`<h2>성격 · 말투</h2><div style="text-align:left">${personaHTML(P)}</div><div class="grid2" style="margin-top:12px"><button class="btn ghost" id="pc">취소</button><button class="btn" id="ps">저장</button></div>`,(m,close)=>{
+    bindPersona(m,P,S.dog);m.querySelector('#pc').onclick=()=>{S.dog.lines=keep;close()};m.querySelector('#ps').onclick=()=>{S.dog.persona=P;save();close();go('bag');toast('저장했어요')}})};
+  const alb=$('#alb');if(alb)alb.onclick=e=>{const sv=e.target.closest('[data-sv]'),rm=e.target.closest('[data-rm]');if(sv)saveToPhone(+sv.dataset.sv);if(rm){S.album.splice(+rm.dataset.rm,1);save();go('bag')}}};
+
+/* ---------- 시작 ---------- */
+setInterval(tick,5000);
+if(S&&S.dog){S.album=S.album||[];tick();go('home')}else go('intro');
+}
+</script>
+</body>
+</html>
