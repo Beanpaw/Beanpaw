@@ -55,9 +55,10 @@ canvas{display:block;width:100%;height:100%}
 .chip.on,.sw.on{border-color:#4a3027;box-shadow:0 0 0 3px #ffb08a}
 .pill{background:#fff8ef;border:2px solid #4a3027;border-radius:999px;padding:4px 12px;font-weight:700;font-size:15px}
 .grow{flex:1}
+#dangerPill{background:#e8565b;color:#fff;border-color:#8a2a2a}
 #act{position:absolute;right:16px;bottom:28px;min-width:120px;min-height:56px;padding:12px 18px;border:3px solid #4a3027;border-radius:18px;background:#ff8a5c;color:#fff;font:inherit;font-weight:700;font-size:17px;box-shadow:0 5px 0 #4a3027;display:none}
 #act:active{transform:translateY(3px);box-shadow:0 2px 0 #4a3027}
-#toast{position:absolute;left:50%;top:58px;transform:translateX(-50%);background:#4a3027;color:#fff8ef;padding:8px 16px;border-radius:14px;font-size:15px;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast{position:absolute;left:50%;top:58px;transform:translateX(-50%);background:#4a3027;color:#fff8ef;padding:8px 16px;border-radius:14px;font-size:15px;max-width:90%;width:max-content;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.on{opacity:1}
 #hint{position:absolute;left:0;right:0;bottom:104px;text-align:center;color:#fff8ef;font-size:14px;text-shadow:0 1px 0 #4a3027;pointer-events:none;transition:opacity .4s}
 #base,#knob{position:absolute;border-radius:50%;pointer-events:none;display:none}
@@ -96,6 +97,7 @@ canvas{display:block;width:100%;height:100%}
     <div class="pill">🐾 친구 <span id="hFriend">0</span></div>
     <div class="pill" id="cozyPill" style="display:none">🏠 아늑함 <span id="hCozy">0</span></div>
     <div class="pill" id="netPill" style="display:none"></div>
+    <div class="pill" id="dangerPill" style="display:none"></div>
     <div class="grow"></div>
     <button class="pill" id="dogBtn">🐶 파트너</button>
     <button class="pill" id="wardBtn">👕 옷장</button>
@@ -413,6 +415,7 @@ function homeUi(){
   if(home)$('hCozy').textContent=cozy();
 }
 function enterHome(){
+  if(catcher.on)catcherGone('집으로 무사히 피했어요! 개장수가 포기하고 떠났어요');
   scene='home'; camInit=false; idleT=0;
   player.x=MAT.tx*T+8; player.y=RH*T-8; player.face='up';
   dog.x=player.x-12; dog.y=player.y; dog.sniff=null; dog.alert=0; dog.rest=false; dog.swim=false; dog.swimT=0; dog.sit=0;
@@ -563,7 +566,8 @@ function inputVec(){
 
 /* ================= 화면 위 안내 ================= */
 let toastTimer=0;
-function toast(msg){const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('on'),1800)}
+function toast(msg){const t=$('toast'); t.textContent=msg; t.style.top=(document.querySelector('.hud').offsetHeight+18)+'px';   // 위쪽 표시줄이 두 줄이 되어도 가리지 않게
+  t.classList.add('on'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('on'),1800)}
 function hud(){$('hTreat').textContent=S.treats; $('hFriend').textContent=S.friends.size; save()}
 let modalOpen=false;
 function closeModal(){modalOpen=false; $('modal').classList.remove('on')}
@@ -579,6 +583,7 @@ function openModal(title,text,buttons){
 const RIBBONS=[['빨간 리본','#e8565b'],['하늘 리본','#58b4ff'],['노란 리본','#ffd166']];
 function enter(b){
   if(b.id==='home')enterHome();
+  else if(catcher.on){toast('문이 잠겼어요! 집으로 가야 해요!');return}
   if(b.id==='shop')openModal('간식 가게',`모은 간식으로 꾸밈 아이템을 바꿔요. (보유 ${S.treats}개)`,
     RIBBONS.map(([n,c])=>({label:`${n} · 간식 10개`,pri:S.ribbon!==c,off:S.treats<10||S.ribbon===c,
       run(){S.treats-=10;S.ribbon=c;hud();netProfile();closeModal();toast(n+'을 달았어요!')}})));
@@ -614,11 +619,189 @@ function findAction(){
   return best?{label:best.name+'와 인사하기',run:()=>greet(best)}:null;
 }
 
+/* ================= 개장수 ================= */
+/* 마을에 가끔 나타나 보호자를 쫓아온다. 집에 들어가면 포기하고, 잡히면 가진 간식과 보관 중인 가구를 전부 떨어트린다.
+   떨어진 물건(loot)은 다시 주워야 하고, 같이 하는 중이면 다른 사람이 먼저 주워 갈 수 있다. */
+const CATCH_CHASE=30;        // 쫓아오는 시간(초). 이 안에 못 잡으면 돌아간다
+const CATCH_SPEED=50;        // 평소 속도 (보호자는 62)
+const CATCH_DASH=84;         // 잠깐씩 달려드는 속도
+const LOOT_LIFE=60;          // 떨어진 물건이 남아 있는 시간(초)
+const CATCHER_LOOK={hair:'short',hairCol:'#2b2322',skin:'#e2bd98',top:'hood',topCol:'#5b6156',botCol:'#2f3238',hat:'cap',hatCol:'#3a3f36'};
+const catcher={on:false,x:0,y:0,dir:1,face:'down',moving:false,left:0,next:40+Math.random()*30,
+  dash:0,dashCd:3,wind:0,stun:0,blocked:false,fade:0,fx:0,fy:0,stuck:0,side:1,barkCd:0};
+const loot=new Map();        // id → {id,k:'treat'|'furn',n,f,x,y,at,owner,who,pending}
+let lootSeq=1;
+const nowSec=()=>performance.now()/1000;
+const homeDoor=()=>({x:buildings[0].dx*T+8,y:buildings[0].ty*T+8});
+
+function spawnCatcher(){
+  if(catcher.on||scene!=='village')return;
+  const door=homeDoor(); let spot=null;
+  for(let i=0;i<200&&!spot;i++){
+    const p=freeSpot(), d=dist(p,player);
+    if(d>105&&d<175&&dist(p,door)>60&&canStand(p.x,p.y))spot=p;
+  }
+  if(!spot){const a=Math.random()*6.28; spot={x:player.x+Math.cos(a)*130,y:player.y+Math.sin(a)*130}; if(!canStand(spot.x,spot.y))return}
+  Object.assign(catcher,{on:true,x:spot.x,y:spot.y,left:CATCH_CHASE,dash:0,dashCd:2.5+Math.random()*2,wind:0,stun:0,blocked:false,fade:0,stuck:0});
+  dog.alert=1.2; dangerUi();   // 표시줄을 먼저 바꿔야 알림이 그 아래에 뜬다
+  toast('개장수가 나타났어요! 얼른 집으로 피하세요!');
+}
+function catcherGone(msg,wait){
+  if(!catcher.on)return;
+  catcher.on=false; catcher.fade=.8; catcher.fx=catcher.x; catcher.fy=catcher.y;
+  catcher.next=wait||70+Math.random()*50;
+  if(msg)toast(msg);
+}
+function scatterSpot(){
+  for(let i=0;i<30;i++){
+    const a=Math.random()*6.283, r=14+Math.random()*34, x=player.x+Math.cos(a)*r, y=player.y+Math.sin(a)*r;
+    if(canStand(x,y))return {x:Math.round(x),y:Math.round(y)};
+  }
+  return {x:Math.round(player.x),y:Math.round(player.y)};
+}
+/* 잡혔을 때: 가진 간식은 여러 무더기로, 보관 중인 가구는 하나씩 흩어진다 */
+function dropAll(){
+  const list=[], total=S.treats;
+  if(total>0){
+    const k=Math.min(10,Math.max(1,Math.ceil(total/4)));
+    for(let i=0;i<k;i++)list.push({k:'treat',n:Math.floor(total/k)+(i<total%k?1:0),...scatterSpot()});
+  }
+  Object.entries(H.inv).forEach(([f,c])=>{for(let i=0;i<c&&list.length<40;i++)list.push({k:'furn',f,n:1,...scatterSpot()})});
+  S.treats=0; H.inv={}; hud();
+  if(!list.length)return 0;
+  if(net.on)netSend({t:'drop',items:list});                      // 서버가 번호를 붙여 모두에게 알려 준다
+  else list.forEach(it=>addLoot({...it,id:'L'+(lootSeq++),owner:'me'}));
+  return list.length;
+}
+function addLoot(it){
+  if(it.k==='furn'&&!FURN[it.f])return;
+  loot.set(it.id,{id:it.id,k:it.k==='furn'?'furn':'treat',n:Math.max(1,it.n|0),f:it.f,x:it.x,y:it.y,at:nowSec(),owner:it.owner,who:it.who||'',pending:0});
+}
+const lootName=it=>it.k==='furn'?FURN[it.f].n:`간식 ${it.n}개`;
+const eul=w=>{const c=w.charCodeAt(w.length-1)-0xAC00; return w+(c>=0&&c<11172&&c%28?'을':'를')};   // 받침에 맞춰 을/를
+function giveLoot(it){
+  if(it.k==='furn')H.inv[it.f]=(H.inv[it.f]||0)+1; else S.treats+=it.n;
+  hud(); hearts.push({x:player.x,y:player.y-24,t:0});
+  toast(it.owner&&it.owner!=='me'&&it.owner!==net.id?`${it.who} 님이 떨어트린 ${eul(lootName(it))} 주웠어요!`:`${eul(lootName(it))} 다시 주웠어요`);
+}
+function updateLoot(){
+  const now=nowSec();
+  loot.forEach(it=>{
+    if(!net.on&&now-it.at>LOOT_LIFE){loot.delete(it.id);return}   // 같이 하는 중에는 서버가 치운다
+    if(it.pending&&now-it.pending>2)it.pending=0;                   // 서버 답이 없으면 다시 주울 수 있게
+    if(it.pending||dist(it,player)>10)return;
+    if(net.on){it.pending=now; netSend({t:'pick',id:it.id})}
+    else{loot.delete(it.id); giveLoot(it)}
+  });
+}
+function updateCatcher(dt){
+  catcher.fade=Math.max(0,catcher.fade-dt);
+  if(!catcher.on){
+    if(dogChosen){catcher.next-=dt; if(catcher.next<=0)spawnCatcher()}
+    return;
+  }
+  catcher.left-=dt; catcher.barkCd-=dt;
+  if(catcher.left<=0){catcherGone('개장수가 지쳐서 돌아갔어요');return}
+  const door=homeDoor();
+  if(dist(player,door)<14){enterHome();return}                    // 쫓기는 중에는 문 앞에 가면 바로 들어간다
+  const d=dist(catcher,player);
+  // 파트너가 짖는다. 든든한 경호 성향이면 한 번 막아선다
+  if(dist(catcher,dog)<70&&catcher.barkCd<=0){catcher.barkCd=1.6; dog.alert=.6; dog.dir=catcher.x>dog.x?1:-1}
+  if(has('guard')&&!catcher.blocked&&d<34){
+    catcher.blocked=true; catcher.stun=2.2; dog.alert=1.2; dog.x=(catcher.x+player.x)/2; dog.y=(catcher.y+player.y)/2;
+    toast(`${dog.dna.name||'파트너'}가 막아섰어요! 지금 도망쳐요!`);
+  }
+  if(catcher.stun>0){catcher.stun-=dt; catcher.moving=false; return}
+  if(d<9&&!(player.stun>0)){   // 잡혔다
+    const n=dropAll();
+    player.stun=1.2; player.moving=false;
+    catcherGone(n?'개장수에게 잡혀서 가진 것을 전부 떨어트렸어요! 빨리 주워요!':'가진 게 없어서 개장수가 그냥 돌아갔어요');
+    return;
+  }
+  // 가끔 멈칫했다가 달려든다
+  catcher.dashCd-=dt;
+  if(catcher.wind>0){catcher.wind-=dt; if(catcher.wind<=0)catcher.dash=.85; catcher.moving=false; return}
+  if(catcher.dash>0)catcher.dash-=dt;
+  else if(catcher.dashCd<=0&&d<90){catcher.wind=.45; catcher.dashCd=3.5+Math.random()*2.5; return}
+  const sp=(catcher.dash>0?CATCH_DASH:CATCH_SPEED)*dt;
+  let dx=(player.x-catcher.x)/d, dy=(player.y-catcher.y)/d;
+  if(catcher.stuck>0){catcher.stuck-=dt; [dx,dy]=[-dy*catcher.side,dx*catcher.side]}   // 나무에 막히면 옆으로 비켜 돈다
+  catcher.moving=moveBy(catcher,dx*sp,dy*sp);
+  if(!catcher.moving&&catcher.stuck<=0){catcher.stuck=.5; catcher.side=Math.random()<.5?1:-1}
+  if(Math.abs(dx)>.1)catcher.dir=dx>0?1:-1;
+  catcher.face=Math.abs(dy)>Math.abs(dx)?(dy<0?'up':'down'):'side';
+}
+/* 쫓기는 동안에는 상점, 옷장 같은 창을 열 수 없다 (창이 열리면 게임이 멈추기 때문) */
+document.addEventListener('click',e=>{
+  if(catcher.on&&e.target.closest&&e.target.closest('#wardBtn,#dogBtn')){e.stopPropagation(); e.preventDefault(); toast('지금은 그럴 때가 아니에요! 집으로 피하세요!')}
+},true);
+
+/* ---------- 그리기 ---------- */
+function drawCatcher(c,t,alpha,label){
+  ctx.globalAlpha=alpha;
+  ctx.save(); ctx.translate(c.x,c.y); ctx.scale(1.12,1.12);
+  drawPerson({x:0,y:0,dir:c.dir,face:c.face,moving:c.moving,look:CATCHER_LOOK,ph:1.7},t*(c.dash>0?1.6:1));
+  const f=c.dir, hx=f*6, hy=-11;                                  // 막대 끝의 그물
+  line(hx,hy,hx+f*7,hy-15,1.3,'#8a6a4c');
+  ctx.strokeStyle='#6b625c'; ctx.lineWidth=.9; ctx.beginPath(); ctx.ellipse(hx+f*8.5,hy-18.5,4.2,3.2,f*.5,0,7); ctx.stroke();
+  ctx.lineWidth=.35; for(let i=-2;i<=2;i++){ctx.beginPath(); ctx.moveTo(hx+f*8.5+i*1.5,hy-21.5); ctx.lineTo(hx+f*8.5+i*1.2,hy-15.6); ctx.stroke()}
+  ctx.restore();
+  if(c.wind>0||c.stun>0){
+    const y=c.y-33;
+    if(c.stun>0){for(let i=0;i<3;i++){const a=t*4+i*2.1; circ(c.x+Math.cos(a)*5,y+3+Math.sin(a)*1.6,1,'#ffd166')}}   // 어지러움
+    else{circ(c.x,y,4.4,'#fff8ef'); rr(c.x-.9,y-3,1.8,4.2,.9,'#e8565b'); circ(c.x,y+2.6,.95,'#e8565b')}
+  }
+  if(label){
+    ctx.font='700 5px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif'; ctx.textAlign='center';
+    ctx.lineWidth=1.6; ctx.strokeStyle='rgba(255,248,239,.95)'; ctx.strokeText(label,c.x,c.y-28); ctx.fillStyle='#c0392b'; ctx.fillText(label,c.x,c.y-28);
+  }
+  ctx.globalAlpha=1;
+}
+function drawLoot(it,t){
+  const left=LOOT_LIFE-(nowSec()-it.at);
+  if(left<10&&Math.floor(t*6)%2)return;                            // 사라지기 직전에는 깜빡인다
+  const b=Math.sin(t*4+it.x)*1, y=it.y-5-b;
+  ell(it.x,it.y,4.6,1.5,'rgba(40,70,30,.22)'); circ(it.x,y,7,'rgba(255,240,180,.35)');
+  if(it.k==='furn'){
+    rr(it.x-4,y-3.4,8,7,1.6,'#ff8a5c'); rr(it.x-4.6,y-4.6,9.2,2.6,1.2,'#ffb08a'); rr(it.x-.8,y-4.6,1.6,8.2,0,'#fff1c9');
+  }else{
+    for(const [ox,oy] of [[-2.4,1.2],[2.4,1.2],[0,-1.6]]){
+      line(it.x+ox-2.4,y+oy,it.x+ox+2.4,y+oy,1.8,'#fffaf0');
+      for(const [a,c] of [[-2.8,-.9],[-2.8,.9],[2.8,-.9],[2.8,.9]])circ(it.x+ox+a,y+oy+c,1.1,'#fffaf0');
+    }
+    if(it.n>1){
+      ctx.font='700 4.4px sans-serif'; ctx.textAlign='center'; ctx.lineWidth=1.4; ctx.strokeStyle='#4a3027';
+      ctx.strokeText(it.n,it.x+5.5,y-4); ctx.fillStyle='#ffd166'; ctx.fillText(it.n,it.x+5.5,y-4);
+    }
+  }
+}
+function drawChaseHints(t){   // 집 방향 화살표 (월드 좌표에서 그린다)
+  if(!catcher.on)return;
+  const door=homeDoor(), d=dist(door,player); if(d<40)return;
+  const a=Math.atan2(door.y-player.y,door.x-player.x), r=22, x=player.x+Math.cos(a)*r, y=player.y-8+Math.sin(a)*r;
+  ctx.save(); ctx.translate(x,y); ctx.rotate(a); ctx.globalAlpha=.65+Math.sin(t*8)*.25;
+  ctx.fillStyle='#fff8ef'; ctx.beginPath(); ctx.moveTo(6,0); ctx.lineTo(-3,-4.5); ctx.lineTo(-1,0); ctx.lineTo(-3,4.5); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#e8565b'; ctx.lineWidth=1; ctx.stroke(); ctx.restore(); ctx.globalAlpha=1;
+}
+function drawDanger(t){       // 화면 가장자리가 붉게 맥박친다 (화면 좌표에서 그린다)
+  if(!catcher.on)return;
+  const w=cv.width, h=cv.height, k=.18+Math.sin(t*6)*.08*(catcher.left<8?2:1);
+  const g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.35,w/2,h/2,Math.max(w,h)*.75);
+  g.addColorStop(0,'rgba(200,30,30,0)'); g.addColorStop(1,`rgba(200,30,30,${k})`);
+  ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+}
+function dangerUi(){
+  const el=$('dangerPill');
+  if(catcher.on&&scene==='village'){el.style.display='block'; el.textContent=`🚨 개장수 ${Math.ceil(catcher.left)}초`}
+  else el.style.display='none';
+}
+
 /* ================= 매 프레임 움직임 ================= */
 function update(dt,t){
   if(modalOpen)return;
   if(decor){stepHearts(dt); action=null; act.style.display='none'; return}   // 꾸미는 동안에는 걷지 않는다
   const v=inputVec();
+  if(player.stun>0){player.stun-=dt; v.x=v.y=0}   // 잡혔을 때 잠깐 움직이지 못한다
   player.moving=Math.hypot(v.x,v.y)>.1;
   if(player.moving){
     const spd=62*(has('zoom')?1.12:1);   // 신나는 발걸음
@@ -626,8 +809,9 @@ function update(dt,t){
     if(Math.abs(v.x)>.2)player.dir=v.x>0?1:-1;
     player.face=Math.abs(v.y)>Math.abs(v.x)?(v.y<0?'up':'down'):'side';
   }
-  if(scene==='home'){updateHome(dt); stepHearts(dt); showAction(); return}
-  updateDog(dt);
+  if(scene==='home'){updateHome(dt); stepHearts(dt); showAction(); dangerUi(); return}
+  updateCatcher(dt); if(scene==='home'){dangerUi(); return}   // 문 앞에서 바로 들어간 경우
+  updateDog(dt); updateLoot(); dangerUi();
   // 마을 강아지들: 제자리 근처를 어슬렁거린다
   for(const n of npcs){
     n.cool-=dt; n.moving=false;
@@ -1014,20 +1198,27 @@ function drawVillage(t){
   visTiles(2,(tx,ty,v)=>{if(v===TREE)list.push({y:ty*T+T-1,f:()=>drawTree(tx*T+8,ty*T+T-1,t)})});
   buildings.forEach(b=>list.push({y:b.ty*T-1,f:()=>drawBuilding(b)}));
   items.forEach(it=>list.push({y:it.y,f:()=>drawItem(it,t)}));
+  loot.forEach(it=>list.push({y:it.y,f:()=>drawLoot(it,t)}));
+  if(catcher.on)list.push({y:catcher.y,f:()=>drawCatcher(catcher,t,1,'개장수')});
+  else if(catcher.fade>0)list.push({y:catcher.fy,f:()=>drawCatcher({...catcher,x:catcher.fx,y:catcher.fy,moving:false,wind:0,stun:0},t,catcher.fade/.8,null)});
   npcs.forEach(n=>list.push({y:n.y,f:()=>drawDog(n,t+n.hx,null)}));
   others.forEach(o=>{
     if(o.sc!=='v')return;   // 집 안에 있는 사람은 마을에서 보이지 않는다
     list.push({y:o.dog.y,f:()=>drawDog(o.dog,t+o.ph,o.dog.ribbon)});
     list.push({y:o.y,f:()=>{drawPerson(o,t); drawName(o.x,o.y-27,o.name)}});
+    if(o.ck)list.push({y:o.ck.y,f:()=>drawCatcher(o.ck,t,1,'개장수')});   // 다른 사람을 쫓는 개장수
   });
   list.push({y:dog.y,f:()=>drawDog(dog,t,S.ribbon)});
   list.push({y:player.y,f:()=>{drawPerson(player,t); if(net.on)drawName(player.x,player.y-27,S.name)}});
   list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
   hearts.forEach(drawHeart);
+  drawChaseHints(t);
+  if(player.stun>0)for(let i=0;i<3;i++){const a=t*5+i*2.1; circ(player.x+Math.cos(a)*5,player.y-29+Math.sin(a)*1.6,1,'#ffd166')}
   // 따뜻한 햇빛 느낌
   ctx.setTransform(1,0,0,1,0,0);
   const sun=ctx.createLinearGradient(0,0,0,cv.height); sun.addColorStop(0,'rgba(255,236,190,.16)'); sun.addColorStop(.5,'rgba(255,236,190,0)');
   ctx.fillStyle=sun; ctx.fillRect(0,0,cv.width,cv.height);
+  drawDanger(t);
 }
 
 /* ================= 파트너 강아지: 성향에 따른 행동 ================= */
@@ -1247,7 +1438,8 @@ $('wDone').onclick=closeWard;
 /* ================= 멀티플레이 ================= */
 /* 같은 서버(server.js)에 접속한 사람들이 마을에서 서로 보인다.
    서버 주소가 없거나 연결이 안 되면 혼자 하는 모드로 그대로 동작한다.
-   간식·보물·마을 강아지·집 안은 아직 각자 따로다. 서로 보이는 것은 사람과 파트너 강아지뿐이다. */
+   서로 보이는 것은 사람, 파트너 강아지, 그 사람을 쫓는 개장수, 개장수에게 잡혀 떨어진 물건이다.
+   간식·보물·마을 강아지·집 안은 아직 각자 따로다. */
 const SERVER_URL='';   // 서버를 인터넷에 올린 뒤 채운다. 예: 'wss://서버-주소/ws'
 const others=new Map();
 const net={ws:null,id:null,on:false,ever:false,dead:false,tries:0,acc:0,last:''};
@@ -1261,7 +1453,8 @@ function netUrl(){
 }
 const myProfile=()=>({name:S.name,look:S.look,ribbon:S.ribbon,dog:dog.dna});
 const myState=()=>({x:Math.round(player.x),y:Math.round(player.y),dir:player.dir,face:player.face,mv:player.moving,
-  dx:Math.round(dog.x),dy:Math.round(dog.y),dd:dog.dir,dm:dog.moving,ds:!!dog.swim,sc:scene==='home'?'h':'v'});
+  dx:Math.round(dog.x),dy:Math.round(dog.y),dd:dog.dir,dm:dog.moving,ds:!!dog.swim,sc:scene==='home'?'h':'v',
+  ck:catcher.on&&scene==='village'?[Math.round(catcher.x),Math.round(catcher.y),catcher.dir,catcher.moving?1:0,catcher.wind>0?1:catcher.stun>0?2:0]:0});
 function netSend(o){if(net.on)try{net.ws.send(JSON.stringify(o))}catch(e){}}
 function netProfile(){netSend({t:'look',...myProfile()})}
 function netStatus(){
@@ -1282,12 +1475,24 @@ function netConnect(){
   ws.onmessage=ev=>{
     let m; try{m=JSON.parse(ev.data)}catch(e){return}
     const o=others.get(m.id);
-    if(m.t==='welcome'){net.id=m.id; others.clear(); m.players.forEach(addOther)}
+    if(m.t==='welcome'){net.id=m.id; others.clear(); m.players.forEach(addOther); loot.clear(); (m.loot||[]).forEach(addLoot)}
+    else if(m.t==='loot'){
+      m.list.forEach(addLoot);
+      if(m.list.length&&m.list[0].owner!==net.id)toast(`${m.list[0].who} 님이 개장수에게 잡혀 물건을 떨어트렸어요!`);
+    }
+    else if(m.t==='got'){
+      const it=loot.get(m.id); loot.delete(m.id);
+      if(it&&m.by===net.id)giveLoot(it);
+      else if(it&&it.owner===net.id)toast(`${m.name} 님이 내 ${eul(lootName(it))} 주워 갔어요!`);
+    }
+    else if(m.t==='gone')m.ids.forEach(id=>loot.delete(id));
     else if(m.t==='join'){addOther(m.p); toast(m.p.name+' 님이 마을에 왔어요')}
     else if(m.t==='leave'){if(o)toast(o.name+' 님이 나갔어요'); others.delete(m.id)}
     else if(m.t==='s'&&o){
       o.tx=m.x; o.ty=m.y; o.dir=m.dir; o.face=m.face; o.moving=m.mv; o.dog.tx=m.dx; o.dog.ty=m.dy; o.dog.dir=m.dd; o.dog.moving=m.dm; o.dog.swim=!!m.ds;
-      if(o.sc!==m.sc){o.sc=m.sc; o.x=m.x; o.y=m.y; o.dog.x=m.dx; o.dog.y=m.dy}   // 집을 드나들 때는 미끄러지지 않고 바로 옮긴다
+      if(o.sc!==m.sc){o.sc=m.sc; o.x=m.x; o.y=m.y; o.dog.x=m.dx; o.dog.y=m.dy}
+      if(Array.isArray(m.ck)){const c=o.ck||{x:m.ck[0],y:m.ck[1]}; Object.assign(c,{tx:m.ck[0],ty:m.ck[1],dir:m.ck[2],moving:!!m.ck[3],face:'side',wind:m.ck[4]===1?1:0,stun:m.ck[4]===2?1:0,dash:0}); o.ck=c}
+      else o.ck=null;   // 집을 드나들 때는 미끄러지지 않고 바로 옮긴다
     }
     else if(m.t==='look'&&o){o.name=m.name; o.look=m.look; o.dog.ribbon=m.ribbon; Object.assign(o.dog,dogFrom(m.dog))}
     else if(m.t==='emote'&&o&&o.sc==='v'){
@@ -1305,7 +1510,7 @@ function netConnect(){
 }
 function netTick(dt){
   const k=Math.min(1,dt*12);
-  others.forEach(o=>{o.x+=(o.tx-o.x)*k; o.y+=(o.ty-o.y)*k; o.dog.x+=(o.dog.tx-o.dog.x)*k; o.dog.y+=(o.dog.ty-o.dog.y)*k});
+  others.forEach(o=>{o.x+=(o.tx-o.x)*k; o.y+=(o.ty-o.y)*k; o.dog.x+=(o.dog.tx-o.dog.x)*k; o.dog.y+=(o.dog.ty-o.dog.y)*k; if(o.ck){o.ck.x+=(o.ck.tx-o.ck.x)*k; o.ck.y+=(o.ck.ty-o.ck.y)*k}});
   if(!net.on)return;
   net.acc+=dt; if(net.acc<.1)return; net.acc=0;   // 1초에 10번까지, 달라졌을 때만 보낸다
   const s=myState(), key=JSON.stringify(s);
@@ -1438,7 +1643,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 hud(); netConnect(); if(needAdopt)openAdopt(true); requestAnimationFrame(frame);
-window.__beanpawVillage={gallery:dogGallery,S,player,dog,npcs,items,keys,H,enterHome,exitHome,others,net,get scene(){return scene},get decor(){return decor}};  // 확인용
+window.__beanpawVillage={gallery:dogGallery,catcher,loot,spawnCatcher,S,player,dog,npcs,items,keys,H,enterHome,exitHome,others,net,get scene(){return scene},get decor(){return decor}};  // 확인용
 }
 </script>
 </body>
