@@ -55,6 +55,25 @@ function state(m) {
     face: ['up', 'down', 'side'].includes(m.face) ? m.face : 'down', mv: !!m.mv,
     dx: num(m.dx, 0, 768, 184), dy: num(m.dy, 0, 640, 256), dd: m.dd < 0 ? -1 : 1, dm: !!m.dm, ds: !!m.ds,
     sc: m.sc === 'h' ? 'h' : 'v',
+    // 이 사람을 쫓는 개장수: [x, y, 방향, 움직이는지, 상태(1 달려들 준비, 2 멈칫)] 또는 0
+    ck: Array.isArray(m.ck) ? [num(m.ck[0], 0, 768, 0), num(m.ck[1], 0, 640, 0), m.ck[2] < 0 ? -1 : 1, m.ck[3] ? 1 : 0, Math.round(num(m.ck[4], 0, 2, 0))] : 0,
+  };
+}
+
+/* ---------- 떨어진 물건: 서버가 번호를 붙여 관리하고, 먼저 주웠다고 알린 사람에게만 준다 ---------- */
+const LOOT_LIFE = 60000;
+const LOOT_MAX = 300;
+const loot = new Map();
+let nextLoot = 1;
+function lootItem(v, c) {
+  if (!v || typeof v !== 'object') return null;
+  const furn = v.k === 'furn';
+  if (furn && !(typeof v.f === 'string' && /^[a-z]{1,10}$/.test(v.f))) return null;
+  return {
+    id: 'S' + nextLoot++, k: furn ? 'furn' : 'treat', f: furn ? v.f : undefined,
+    n: furn ? 1 : Math.round(num(v.n, 1, 9999, 1)),
+    x: num(v.x, 0, 768, 0), y: num(v.y, 0, 640, 0),
+    owner: c.id, who: c.p.name, at: Date.now(),
   };
 }
 
@@ -69,6 +88,7 @@ function frame(payload, op = 1) {
 }
 const send = (c, obj) => { if (!c.sock.destroyed) c.sock.write(frame(Buffer.from(JSON.stringify(obj)))); };
 const cast = (from, obj) => { for (const c of clients.values()) if (c !== from && c.p) send(c, obj); };
+const castAll = obj => cast(null, obj);
 
 function drop(c) {
   if (!clients.delete(c.id)) return;
@@ -88,7 +108,7 @@ function onMessage(c, text) {
   if (m.t === 'hello') {
     if (c.p) return;
     c.p = { id: c.id, ...profile(m), ...state(m) };
-    send(c, { t: 'welcome', id: c.id, players: [...clients.values()].filter(o => o.p && o !== c).map(o => o.p) });
+    send(c, { t: 'welcome', id: c.id, players: [...clients.values()].filter(o => o.p && o !== c).map(o => o.p), loot: [...loot.values()] });
     cast(c, { t: 'join', p: c.p });
     console.log(`들어옴: ${c.p.name} (현재 ${countPlayers()}명)`);
   } else if (!c.p) {
@@ -99,8 +119,27 @@ function onMessage(c, text) {
     const p = profile(m); Object.assign(c.p, p); cast(c, { t: 'look', id: c.id, ...p });
   } else if (m.t === 'emote') {
     cast(c, { t: 'emote', id: c.id, to: typeof m.to === 'string' ? m.to.slice(0, 8) : '' });
+  } else if (m.t === 'drop') {
+    // 개장수에게 잡혀 떨어트린 물건. 시험판이라 간식 수는 보낸 사람의 말을 믿고, 너무 자주·많이 보내는 것만 막는다
+    if (now - (c.lastDrop || 0) < 4000 || !Array.isArray(m.items)) return;
+    c.lastDrop = now;
+    const list = m.items.slice(0, 40).map(v => lootItem(v, c)).filter(Boolean).slice(0, Math.max(0, LOOT_MAX - loot.size));
+    list.forEach(it => loot.set(it.id, it));
+    if (list.length) castAll({ t: 'loot', list });
+  } else if (m.t === 'pick') {
+    const it = typeof m.id === 'string' ? loot.get(m.id) : null;
+    if (!it) { send(c, { t: 'gone', ids: [String(m.id).slice(0, 12)] }); return; }
+    loot.delete(it.id);                                  // 먼저 도착한 요청만 받는다
+    castAll({ t: 'got', id: it.id, by: c.id, name: c.p.name });
   }
 }
+
+// 오래된 물건은 치운다
+setInterval(() => {
+  const now = Date.now(), ids = [];
+  for (const it of loot.values()) if (now - it.at > LOOT_LIFE) { loot.delete(it.id); ids.push(it.id); }
+  if (ids.length) castAll({ t: 'gone', ids });
+}, 2000);
 
 function onData(c, chunk) {
   c.buf = Buffer.concat([c.buf, chunk]);
