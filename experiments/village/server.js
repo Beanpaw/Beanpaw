@@ -54,7 +54,8 @@ function state(m) {
     x: num(m.x, 0, 768, 184), y: num(m.y, 0, 640, 256), dir: m.dir < 0 ? -1 : 1,
     face: ['up', 'down', 'side'].includes(m.face) ? m.face : 'down', mv: !!m.mv,
     dx: num(m.dx, 0, 768, 184), dy: num(m.dy, 0, 640, 256), dd: m.dd < 0 ? -1 : 1, dm: !!m.dm, ds: !!m.ds,
-    sc: m.sc === 'h' ? 'h' : 'v',
+    sc: m.sc === 'h' ? 'h' : m.sc === 'f' ? 'f' : 'v',   // 집 / 마을 밖 / 마을
+    b: m.b ? 1 : 0,                                      // 배틀 중인지
     // 이 사람을 쫓는 개장수: [x, y, 방향, 움직이는지, 상태(1 달려들 준비, 2 멈칫)] 또는 0
     ck: Array.isArray(m.ck) ? [num(m.ck[0], 0, 768, 0), num(m.ck[1], 0, 640, 0), m.ck[2] < 0 ? -1 : 1, m.ck[3] ? 1 : 0, Math.round(num(m.ck[4], 0, 2, 0))] : 0,
   };
