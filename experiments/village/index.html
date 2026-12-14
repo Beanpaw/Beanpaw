@@ -10,7 +10,7 @@ html,body{margin:0;height:100%;background:#1d1613;overflow:hidden;font:16px/1.4 
 #wrap{position:relative;height:100%;max-width:520px;margin:0 auto;background:#7fc66a;overflow:hidden;touch-action:none}
 canvas{display:block;width:100%;height:100%}
 .hud{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px 8px;pointer-events:none}
-#wardBtn,#dogBtn{pointer-events:auto;font:inherit;font-weight:700;font-size:15px;color:#4a3027;cursor:pointer}
+#wardBtn,#dogBtn,#soundBtn{pointer-events:auto;font:inherit;font-weight:700;font-size:15px;color:#4a3027;cursor:pointer}
 #dogInfo,#adopt,#photoDog{position:absolute;inset:0;background:rgba(29,22,19,.55);display:none;align-items:flex-end}
 #dogInfo.on,#adopt.on,#photoDog.on{display:flex}
 #dogInfo .sheet,#adopt .sheet,#photoDog .sheet{max-height:92%;overflow-y:auto;touch-action:pan-y}
@@ -131,6 +131,7 @@ canvas{display:block;width:100%;height:100%}
     <div class="pill" id="dangerPill" style="display:none"></div>
     <div class="pill" id="zonePill" style="display:none"></div>
     <div class="grow"></div>
+    <button class="pill" id="soundBtn" aria-label="경보 소리">🔔</button>
     <button class="pill" id="dogBtn">🐶 내 무리</button>
     <button class="pill" id="wardBtn">👕 옷장</button>
   </div>
@@ -491,13 +492,14 @@ S.party=[]; S.beaten={};   // beaten: 이긴 NPC와 그 시각
 
 /* 저장: 간식, 친구, 리본, 집 꾸밈을 이 브라우저에 남긴다 */
 const SAVE_KEY='beanpaw-village-v1';
-function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({treats:S.treats,friends:[...S.friends],ribbon:S.ribbon,donated:S.donated,look:S.look,name:S.name,party:dogChosen?S.party:undefined,beaten:S.beaten,home:H}))}catch(e){}}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({treats:S.treats,friends:[...S.friends],ribbon:S.ribbon,donated:S.donated,look:S.look,name:S.name,mute:S.mute,party:dogChosen?S.party:undefined,beaten:S.beaten,home:H}))}catch(e){}}
 let dogChosen=false;   // 아직 고르지 않은 임시 강아지는 저장하지 않는다
 (function load(){try{
   const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(!d)return;
   S.treats=d.treats|0; S.friends=new Set(d.friends||[]); S.ribbon=d.ribbon||null; S.donated=d.donated|0;
   if(d.look&&typeof d.look==='object')S.look={...LOOK0,...d.look};
   if(typeof d.name==='string'&&d.name.trim())S.name=d.name.trim().slice(0,8);
+  S.mute=!!d.mute;
   if(Array.isArray(d.party))S.party=d.party.map(cleanMember).filter(Boolean).slice(0,PARTY_MAX);
   else if(d.dog&&typeof d.dog.c1==='string')S.party=[newMember(d.dog,3)];   // 한 마리만 저장하던 예전 기록
   if(d.beaten&&typeof d.beaten==='object')for(const k in d.beaten)if(typeof d.beaten[k]==='number')S.beaten[k]=d.beaten[k];
@@ -744,6 +746,7 @@ const CATCH_CHASE=30;        // 쫓아오는 시간(초). 이 안에 못 잡으�
 const CATCH_SPEED=50;        // 평소 속도 (보호자는 62)
 const CATCH_DASH=84;         // 잠깐씩 달려드는 속도
 const LOOT_LIFE=60;          // 떨어진 물건이 남아 있는 시간(초)
+const CATCHER_DARK={hair:'short',hairCol:'#0d0d0d',skin:'#1a1a1a',top:'hood',topCol:'#111111',botCol:'#0d0d0d',hat:'cap',hatCol:'#0d0d0d'};   // 깜빡일 때의 새까만 모습
 const CATCHER_LOOK={hair:'short',hairCol:'#2b2322',skin:'#e2bd98',top:'hood',topCol:'#5b6156',botCol:'#2f3238',hat:'cap',hatCol:'#3a3f36'};
 const catcher={on:false,x:0,y:0,dir:1,face:'down',moving:false,left:0,next:40+Math.random()*30,
   dash:0,dashCd:3,wind:0,stun:0,blocked:false,fade:0,fx:0,fy:0,stuck:0,side:1,barkCd:0};
@@ -752,6 +755,28 @@ let lootSeq=1;
 const nowSec=()=>performance.now()/1000;
 const homeDoor=()=>({x:buildings[0].dx*T+8,y:buildings[0].ty*T+8});
 
+/* ---------- 경보: 소리와 진동 ----------
+   휴대폰 브라우저는 화면을 한 번 만진 뒤에야 소리를 낼 수 있어서, 첫 터치 때 소리 장치를 깨운다. */
+let actx=null;
+function audio(){
+  if(S.mute)return null;
+  if(!actx){const A=window.AudioContext||window.webkitAudioContext; if(!A)return null; try{actx=new A()}catch(e){return null}}
+  if(actx.state==='suspended')actx.resume().catch(()=>{});
+  return actx;
+}
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{if(!S.mute)audio()},{passive:true}));
+function tone(type,f0,f1,len,vol,at){   // f0에서 f1으로 미끄러지는 소리 하나
+  const a=audio(); if(!a)return;
+  const t=a.currentTime+(at||0), o=a.createOscillator(), g=a.createGain();
+  o.type=type; o.frequency.setValueAtTime(f0,t); o.frequency.linearRampToValueAtTime(f1,t+len);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.02); g.gain.setValueAtTime(vol,t+len-.04); g.gain.linearRampToValueAtTime(0,t+len);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+len+.02);
+}
+function siren(){   // 오르내리는 경보음 약 2.4초
+  for(let i=0;i<4;i++){tone('sawtooth',620,1150,.3,.06,i*.6); tone('sawtooth',1150,620,.3,.06,i*.6+.3)}
+  if(!S.mute&&navigator.vibrate)try{navigator.vibrate([250,120,250,120,400])}catch(e){}
+}
+const beep=near=>tone('square',near?1250:900,near?1250:900,.07,.045);
 function spawnCatcher(){
   if(catcher.on||scene!=='village')return;
   const door=homeDoor(); let spot=null;
@@ -762,6 +787,7 @@ function spawnCatcher(){
   if(!spot){const a=Math.random()*6.28; spot={x:player.x+Math.cos(a)*130,y:player.y+Math.sin(a)*130}; if(!canStand(spot.x,spot.y))return}
   Object.assign(catcher,{on:true,x:spot.x,y:spot.y,left:CATCH_CHASE,dash:0,dashCd:2.5+Math.random()*2,wind:0,stun:0,blocked:false,fade:0,stuck:0});
   dog.alert=1.2; dangerUi();   // 표시줄을 먼저 바꿔야 알림이 그 아래에 뜬다
+  siren(); catcher.beepT=2.6;   // 경보가 끝나면 가까워질수록 빨라지는 삐 소리
   toast('개장수가 나타났어요! 얼른 집으로 피하세요!');
 }
 function catcherGone(msg,wait){
@@ -819,6 +845,8 @@ function updateCatcher(dt){
     return;
   }
   catcher.left-=dt; catcher.barkCd-=dt;
+  catcher.beepT=(catcher.beepT||0)-dt;
+  if(catcher.beepT<=0){const d0=dist(catcher,player); beep(d0<50); catcher.beepT=d0<50?.3:d0<100?.6:1.1}
   if(catcher.left<=0){catcherGone('개장수가 지쳐서 돌아갔어요');return}
   const door=homeDoor();
   if(dist(player,door)<14){enterHome();return}                    // 쫓기는 중에는 문 앞에 가면 바로 들어간다
@@ -856,12 +884,14 @@ document.addEventListener('click',e=>{
 
 /* ---------- 그리기 ---------- */
 function drawCatcher(c,t,alpha,label){
+  const dark=!!label&&Math.floor(t*5)%2===0;   // 쫓는 동안 검게 깜빡인다
   ctx.globalAlpha=alpha;
+  if(label){const k=(t*1.6)%1; ctx.strokeStyle=`rgba(200,30,30,${.8*(1-k)})`; ctx.lineWidth=1.4; ctx.beginPath(); ctx.ellipse(c.x,c.y,6+k*16,2.2+k*6,0,0,7); ctx.stroke()}   // 발밑에 퍼지는 붉은 고리
   ctx.save(); ctx.translate(c.x,c.y); ctx.scale(1.12,1.12);
-  drawPerson({x:0,y:0,dir:c.dir,face:c.face,moving:c.moving,look:CATCHER_LOOK,ph:1.7},t*(c.dash>0?1.6:1));
+  drawPerson({x:0,y:0,dir:c.dir,face:c.face,moving:c.moving,look:dark?CATCHER_DARK:CATCHER_LOOK,ph:1.7},t*(c.dash>0?1.6:1));
   const f=c.dir, hx=f*6, hy=-11;                                  // 막대 끝의 그물
-  line(hx,hy,hx+f*7,hy-15,1.3,'#8a6a4c');
-  ctx.strokeStyle='#6b625c'; ctx.lineWidth=.9; ctx.beginPath(); ctx.ellipse(hx+f*8.5,hy-18.5,4.2,3.2,f*.5,0,7); ctx.stroke();
+  line(hx,hy,hx+f*7,hy-15,1.3,dark?'#0d0d0d':'#8a6a4c');
+  ctx.strokeStyle=dark?'#0d0d0d':'#6b625c'; ctx.lineWidth=.9; ctx.beginPath(); ctx.ellipse(hx+f*8.5,hy-18.5,4.2,3.2,f*.5,0,7); ctx.stroke();
   ctx.lineWidth=.35; for(let i=-2;i<=2;i++){ctx.beginPath(); ctx.moveTo(hx+f*8.5+i*1.5,hy-21.5); ctx.lineTo(hx+f*8.5+i*1.2,hy-15.6); ctx.stroke()}
   ctx.restore();
   if(c.wind>0||c.stun>0){
@@ -892,6 +922,18 @@ function drawLoot(it,t){
       ctx.strokeText(it.n,it.x+5.5,y-4); ctx.fillStyle='#ffd166'; ctx.fillText(it.n,it.x+5.5,y-4);
     }
   }
+}
+function drawCatcherMark(t){   // 개장수가 화면 밖에 있으면 가장자리에 위치를 표시한다 (월드 좌표)
+  if(!catcher.on)return;
+  const m=12, x0=camX+m, x1=camX+VW-m, y0=camY+46, y1=camY+VH-40, cx=catcher.x, cy=catcher.y-12;
+  if(cx>x0&&cx<x1&&cy>y0&&cy<y1)return;
+  const x=Math.max(x0,Math.min(x1,cx)), y=Math.max(y0,Math.min(y1,cy)), a=Math.atan2(cy-y,cx-x), dark=Math.floor(t*5)%2===0;
+  ctx.save(); ctx.translate(x,y);
+  ctx.save(); ctx.rotate(a); ctx.fillStyle=dark?'#0d0d0d':'#e8565b'; ctx.beginPath(); ctx.moveTo(13,0); ctx.lineTo(6,-4.5); ctx.lineTo(6,4.5); ctx.closePath(); ctx.fill(); ctx.restore();
+  circ(0,0,7.5,dark?'#0d0d0d':'#e8565b'); circ(0,0,6,dark?'#2a2a2a':'#fff8ef');
+  ctx.font='700 4.2px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillStyle=dark?'#ff6b6b':'#c0392b'; ctx.fillText('개장수',0,.3); ctx.textBaseline='alphabetic';
+  ctx.restore();
 }
 function drawChaseHints(t){   // 집 방향 화살표 (월드 좌표에서 그린다)
   if(!catcher.on)return;
@@ -1323,6 +1365,10 @@ function fieldUi(){
   else el.style.display='none';
 }
 
+const soundUi=()=>{$('soundBtn').textContent=S.mute?'🔕':'🔔'};
+$('soundBtn').onclick=()=>{S.mute=!S.mute; soundUi(); save(); if(!S.mute)beep(false); toast(S.mute?'경보 소리와 진동을 껐어요':'경보 소리와 진동을 켰어요')};
+soundUi();
+
 /* ================= 매 프레임 움직임 ================= */
 function update(dt,t){
   if(modalOpen||battle)return;
@@ -1742,7 +1788,7 @@ function drawVillage(t){
   list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
   drawGate((MW-1)*T,'마을 밖',false);
   hearts.forEach(drawHeart);
-  drawChaseHints(t);
+  drawChaseHints(t); drawCatcherMark(t);
   if(player.stun>0)for(let i=0;i<3;i++){const a=t*5+i*2.1; circ(player.x+Math.cos(a)*5,player.y-29+Math.sin(a)*1.6,1,'#ffd166')}
   // 따뜻한 햇빛 느낌
   ctx.setTransform(1,0,0,1,0,0);
@@ -2202,7 +2248,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 hud(); netConnect(); if(needAdopt)openAdopt(true); requestAnimationFrame(frame);
-window.__beanpawVillage={gallery:dogGallery,goField,goVillage,startWild,TRAINERS,BATTLE_PACE,get battle(){return battle},catcher,loot,spawnCatcher,S,player,dog,npcs,items,keys,H,enterHome,exitHome,others,net,get scene(){return scene},get decor(){return decor}};  // 확인용
+window.__beanpawVillage={gallery:dogGallery,get audioState(){return actx?actx.state:"none"},goField,goVillage,startWild,TRAINERS,BATTLE_PACE,get battle(){return battle},catcher,loot,spawnCatcher,S,player,dog,npcs,items,keys,H,enterHome,exitHome,others,net,get scene(){return scene},get decor(){return decor}};  // 확인용
 }
 </script>
 </body>
