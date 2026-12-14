@@ -78,6 +78,37 @@ canvas{display:block;width:100%;height:100%}
 .trayBtns button{flex:1;min-height:40px;border:2px solid #4a3027;border-radius:12px;background:#fff;font:inherit;font-weight:700;font-size:14px;color:#4a3027;white-space:nowrap}
 .trayBtns button.pri{background:#ff8a5c;color:#fff}
 .trayBtns button:disabled{opacity:.4}
+#dogInfo h2 small{font-size:14px;color:#7a5a4e;font-weight:700}
+#dParty{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.pcard{border:2px solid #e3d2c0;border-radius:12px;background:#fff;padding:4px 4px 6px;font:inherit;color:#4a3027;display:flex;flex-direction:column;align-items:center;gap:2px}
+.pcard.on{border-color:#ff8a5c;background:#fff1e8;box-shadow:0 0 0 3px #ffb08a}
+.pcard.down canvas{opacity:.45}
+.pcard canvas{width:100%;aspect-ratio:3/2;background:#eaf6e4;border-radius:8px}
+.pcard b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pcard i{display:block;width:90%;height:5px;border-radius:3px;background:#f0e2d2;overflow:hidden}
+.pcard i b{display:block;height:100%;background:#5cc6a8}
+#battle{position:absolute;inset:0;display:none}
+#battle.on{display:block}
+.inBattle .hud,.inBattle #act,.inBattle #hint,.inBattle #toast,.inBattle #deco{display:none!important}
+.bInfo{position:absolute;background:#fff8ef;border:3px solid #4a3027;border-radius:14px;padding:6px 10px;min-width:160px;max-width:62%;box-shadow:0 4px 0 rgba(74,48,39,.3)}
+#bFoe{left:10px;top:12px}
+#bMe{right:10px;bottom:170px}
+.bInfo .nm{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:15px}
+.bInfo .hp{display:block;height:8px;border-radius:4px;background:#e8d9c8;margin-top:5px;overflow:hidden}
+.bInfo .hp b{display:block;height:100%;width:100%;background:#5cc6a8;transition:width .35s}
+.bInfo .hp b.mid{background:#f4c95a}
+.bInfo .hp b.low{background:#e8565b}
+.bInfo small{display:block;font-size:12px;color:#7a5a4e;margin-top:2px}
+.bInfo .xp{display:block;height:4px;border-radius:2px;background:#e8d9c8;margin-top:3px;overflow:hidden}
+.bInfo .xp b{display:block;height:100%;background:#6f9be0;transition:width .35s}
+#bPanel{position:absolute;left:0;right:0;bottom:0;background:#fff8ef;border-top:3px solid #4a3027;border-radius:18px 18px 0 0;padding:12px 12px 16px}
+#bMsg{margin:0 0 10px;font-size:16px;font-weight:700;min-height:46px;line-height:1.45}
+#bMenu{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-height:116px;align-content:start}   /* 메시지만 있을 때도 높이를 유지해서 정보 칸이 가려지지 않게 */
+#bMenu button{min-height:50px;border:2px solid #4a3027;border-radius:12px;background:#fff;font:inherit;font-weight:700;font-size:15px;color:#4a3027;padding:6px 8px}
+#bMenu button.pri{background:#ff8a5c;color:#fff}
+#bMenu button small{display:block;font-size:11px;font-weight:400;color:#7a5a4e;margin-top:1px}
+#bMenu button.pri small{color:#ffe8dc}
+#bMenu button:disabled{opacity:.4}
 #modal{position:absolute;inset:0;background:rgba(29,22,19,.55);display:none;align-items:flex-end}
 #modal.on{display:flex}
 .sheet{width:100%;background:#fff8ef;border-top:3px solid #4a3027;border-radius:22px 22px 0 0;padding:20px 18px 26px}
@@ -98,8 +129,9 @@ canvas{display:block;width:100%;height:100%}
     <div class="pill" id="cozyPill" style="display:none">🏠 아늑함 <span id="hCozy">0</span></div>
     <div class="pill" id="netPill" style="display:none"></div>
     <div class="pill" id="dangerPill" style="display:none"></div>
+    <div class="pill" id="zonePill" style="display:none"></div>
     <div class="grow"></div>
-    <button class="pill" id="dogBtn">🐶 파트너</button>
+    <button class="pill" id="dogBtn">🐶 내 무리</button>
     <button class="pill" id="wardBtn">👕 옷장</button>
   </div>
   <div id="toast"></div>
@@ -120,12 +152,14 @@ canvas{display:block;width:100%;height:100%}
     <div id="wRows"></div>
   </div></div>
   <div id="dogInfo"><div class="sheet">
-    <div class="wtop">
+    <h2>내 무리 <small id="dCount"></small></h2>
+    <div id="dParty"></div>
+    <div class="wtop" style="margin-top:12px">
       <canvas id="dcv" width="168" height="132"></canvas>
-      <div class="wname"><b id="dTitle"></b><span id="dSub"></span><button id="dClose" class="btn pri">닫기</button></div>
+      <div class="wname"><b id="dTitle"></b><span id="dSub"></span><div class="row3" style="margin-top:0"><button id="dLead" class="btn">앞장세우기</button><button id="dClose" class="btn pri">닫기</button></div></div>
     </div>
     <div id="dBody"></div>
-    <div class="row3"><button id="dShelter" class="btn">보호소에서 다른 아이 만나기</button><button id="dPhoto" class="btn">사진으로 다시 만들기</button></div>
+    <div class="row3"><button id="dShelter" class="btn">보호소에서 새 아이 만나기</button><button id="dPhoto" class="btn">사진으로 새 아이 만들기</button></div>
   </div></div>
   <div id="adopt"><div class="sheet">
     <h2>유기견 보호소</h2>
@@ -143,13 +177,18 @@ canvas{display:block;width:100%;height:100%}
     <div class="wname" style="margin-top:10px"><label for="pName">이름</label><input id="pName" maxlength="8" autocomplete="off" placeholder="비워 두면 이름을 골라 드려요"></div>
     <div class="row3"><button id="pCancel" class="btn">취소</button><button id="pOk" class="btn pri">이 모습으로 함께하기</button></div>
   </div></div>
+  <div id="battle">
+    <div class="bInfo" id="bFoe"><div class="nm"><span id="bFoeName"></span><span id="bFoeLv"></span></div><i class="hp"><b id="bFoeHp"></b></i><small id="bFoeSub"></small></div>
+    <div class="bInfo" id="bMe"><div class="nm"><span id="bMeName"></span><span id="bMeLv"></span></div><i class="hp"><b id="bMeHp"></b></i><small id="bMeSub"></small><i class="xp"><b id="bMeXp"></b></i></div>
+    <div id="bPanel"><p id="bMsg"></p><div id="bMenu"></div></div>
+  </div>
   <div id="modal"><div class="sheet"><h2 id="mTitle"></h2><p id="mText"></p><div class="row" id="mRow"></div></div></div>
 </div>
 <script>
 {
 /* ================= 기본 설정 ================= */
 const T=16, MW=48, MH=40, VW=192;
-const GRASS=0, PATH=1, WATER=2, TREE=3, FLOWER=4, BUILD=5;
+const GRASS=0, PATH=1, WATER=2, TREE=3, FLOWER=4, BUILD=5, BUSH=6;   // BUSH: 마을 밖 풀숲
 const $=id=>document.getElementById(id);
 const wrap=$('wrap'), cv=$('cv');
 let ctx=cv.getContext('2d');  // 가구 미리보기 그림을 만들 때 잠깐 다른 캔버스로 바꾼다
@@ -168,7 +207,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 
 /* ================= 마을 지도 ================= */
-const map=new Uint8Array(MW*MH);
+let map=new Uint8Array(MW*MH);   // 지금 있는 곳의 지도 (마을 또는 마을 밖)
 const at=(x,y)=>(x<0||y<0||x>=MW||y>=MH)?TREE:map[y*MW+x];
 const set=(x,y,v)=>{if(x>=0&&y>=0&&x<MW&&y<MH)map[y*MW+x]=v};
 const solid=v=>v===WATER||v===TREE||v===BUILD;
@@ -202,6 +241,33 @@ const bench={tx:33, ty:25};
     else if(r<0.13)set(x,y,FLOWER);
   }
   set(bench.tx,bench.ty,GRASS); set(bench.tx,bench.ty+1,PATH);
+})();
+
+/* ================= 마을 밖 풀숲 지도 ================= */
+/* 마을 오른쪽 끝 출입구로 나가면 나오는 곳. 왼쪽 끝 출입구로 다시 마을에 들어간다.
+   풀숲(BUSH)을 지나다 보면 야생동물이 튀어나온다. 가운데 길(x=26~27)을 기준으로 왼쪽은 약한 동물, 오른쪽은 센 동물이 나온다. */
+const villageMap=map, fieldMap=new Uint8Array(MW*MH);
+const FIELD_SPLIT=24;   // 이 칸보다 오른쪽은 깊은 숲
+const GATE_ROWS=[19,20];
+GATE_ROWS.forEach(y=>{set(MW-2,y,PATH); set(MW-1,y,PATH)});   // 마을의 출입구 (오른쪽 끝)
+(function buildField(){
+  map=fieldMap; const r=seeded(777);
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)set(x,y,(x<2||y<2||x>=MW-2||y>=MH-2)?TREE:GRASS);
+  GATE_ROWS.forEach(y=>{set(0,y,PATH); set(1,y,PATH)});        // 마을로 돌아가는 출입구 (왼쪽 끝)
+  for(let x=2;x<MW-3;x++){set(x,19,PATH); set(x,20,PATH)}
+  for(let y=5;y<MH-4;y++){set(26,y,PATH); set(27,y,PATH)}
+  const zone=(x0,y0,x1,y1)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    const edge=Math.min(x-x0,x1-x,y-y0,y1-y);
+    if(at(x,y)===GRASS&&(edge>0||r()<.55))set(x,y,BUSH)}};
+  zone(5,5,21,15); zone(5,24,21,35);                             // 얕은 풀숲
+  zone(30,4,44,15); zone(30,24,44,35);                           // 깊은 숲의 풀숲
+  for(let y=27;y<33;y++)for(let x=34;x<42;x++){const a=(x-37.5)/3.6,b=(y-29.8)/2.4; if(a*a+b*b<=1)set(x,y,WATER)}   // 숲속 웅덩이
+  const nearPath=(x,y)=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>at(x+a,y+b)===PATH);
+  for(let y=2;y<MH-2;y++)for(let x=2;x<MW-2;x++){
+    if(at(x,y)!==GRASS||nearPath(x,y))continue;
+    const k=r(); if(k<(x>=FIELD_SPLIT?.14:.08))set(x,y,TREE); else if(k<.17)set(x,y,FLOWER);
+  }
+  map=villageMap;
 })();
 
 /* water=true면 연못도 지나갈 수 있다 (헤엄치는 강아지용) */
@@ -375,16 +441,66 @@ function rebuildHome(){homeSolid.fill(0); H.placed.forEach(f=>{if(FURN[f.id].sol
 const cozy=()=>H.placed.reduce((s,f)=>s+FURN[f.id].cozy,0);
 function homeWalk(px,py){const tx=Math.floor(px/T), ty=Math.floor(py/T); return px>=0&&py>=0&&tx<RW&&ty<RH&&!homeSolid[ty*RW+tx]}
 
+/* ================= 무리(최대 6마리), 레벨, 기술 ================= */
+/* 무리의 첫째 아이가 앞장서서 따라다니고, 배틀에서도 먼저 나간다.
+   기술은 레벨과 성향으로 정해진다: 누구나 물기·짖기를 쓰고, 첫째 성향의 기술은 처음부터, 둘째 성향의 기술은 Lv5에 배운다. */
+const PARTY_MAX=6, LV_MAX=50;
+const jo=(w,a,b)=>{const c=w.charCodeAt(w.length-1)-0xAC00; return w+(c>=0&&c<11172&&c%28?a:b)};   // 받침에 맞춰 조사를 붙인다
+/* pow: 위력(0이면 보조 기술), acc: 명중(%), eff: 덧붙는 효과, first: 언제나 먼저 움직임 */
+const SKILLS={
+  bite:{n:'물기',pow:40,acc:95,d:'힘껏 물어요.'},
+  bite2:{n:'세게 물기',pow:70,acc:90,d:'온 힘을 다해 물어요.'},
+  bark:{n:'컹컹 짖기',pow:0,acc:100,eff:'atkDown',d:'크게 짖어서 상대의 공격을 낮춰요.'},
+  splash:{n:'물보라',pow:55,acc:90,d:'물을 튀기며 덮쳐요.'},
+  track:{n:'냄새 추적',pow:30,acc:100,eff:'focus',d:'약점을 찾아내서 다음 공격이 반드시 급소에 맞아요.'},
+  trick:{n:'꾀부리기',pow:0,acc:90,eff:'accDown',d:'헷갈리게 해서 상대가 잘 못 맞히게 해요.'},
+  cute:{n:'애교 공세',pow:0,acc:100,eff:'atkDown2',d:'너무 귀여워서 상대가 힘을 못 써요.'},
+  dig:{n:'땅굴 기습',pow:65,acc:85,d:'땅을 파고 들어가 아래에서 덮쳐요.'},
+  dash:{n:'번개 돌진',pow:45,acc:100,first:true,d:'누구보다 먼저 달려들어요.'},
+  shield:{n:'막아서기',pow:0,acc:100,eff:'guard',d:'두 번 동안 받는 피해가 절반이 돼요.'},
+  hold:{n:'끝까지 버티기',pow:0,acc:100,eff:'heal',d:'버티면서 체력을 3분의 1쯤 되찾아요.'},
+  // 야생동물의 기술
+  gnaw:{n:'갉아먹기',pow:35,acc:95},  acorn:{n:'도토리 던지기',pow:30,acc:100},
+  scratch:{n:'할퀴기',pow:40,acc:95}, feint:{n:'눈속임',pow:0,acc:90,eff:'accDown'},
+  kick:{n:'뒷발차기',pow:50,acc:90},  butt:{n:'들이받기',pow:45,acc:95},
+  charge:{n:'돌진',pow:70,acc:80},    tusk:{n:'엄니 휘두르기',pow:55,acc:90},
+  snort:{n:'콧김 뿜기',pow:0,acc:100,eff:'atkUp'},
+};
+const TRAIT_SKILL={water:'splash',nose:'track',smart:'trick',charm:'cute',dig:'dig',zoom:'dash',guard:'shield',stubborn:'hold'};
+function skillsOf(dna,lv){
+  const s=[lv>=8?'bite2':'bite','bark'];
+  dna.traits.forEach((t,i)=>{if(i===0||lv>=5)s.push(TRAIT_SKILL[t])});
+  return s;
+}
+const xpNeed=lv=>12+lv*lv*2;
+function dogBattleStats(dna,lv){
+  const st=dna.stats;
+  return {max:Math.round(18+lv*5+st.sta*2),atk:Math.round(6+lv*2+st.brave*.8),def:Math.round(5+lv*1.6+st.sta*.8),
+    spd:Math.round(5+lv*1.3+st.smart*.4+(dna.traits.includes('zoom')?4:0))};
+}
+const maxHpOf=m=>dogBattleStats(m.dna,m.lv).max;
+function newMember(dna,lv){const m={dna:cleanDna(dna),lv:lv||3,xp:0,hp:0}; m.hp=maxHpOf(m); return m}
+function cleanMember(v){
+  if(!v||typeof v!=='object'||!v.dna||typeof v.dna!=='object')return null;
+  const m={dna:cleanDna(v.dna),lv:Math.max(1,Math.min(LV_MAX,Math.round(+v.lv)||3)),xp:Math.max(0,Math.round(+v.xp)||0),hp:0};
+  const mx=maxHpOf(m); m.hp=typeof v.hp==='number'&&isFinite(v.hp)?Math.max(0,Math.min(mx,Math.round(v.hp))):mx;
+  return m;
+}
+function healAll(){let n=0; S.party.forEach(m=>{const mx=maxHpOf(m); if(m.hp<mx){m.hp=mx;n++}}); return n}
+S.party=[]; S.beaten={};   // beaten: 이긴 NPC와 그 시각
+
 /* 저장: 간식, 친구, 리본, 집 꾸밈을 이 브라우저에 남긴다 */
 const SAVE_KEY='beanpaw-village-v1';
-function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({treats:S.treats,friends:[...S.friends],ribbon:S.ribbon,donated:S.donated,look:S.look,name:S.name,dog:dogChosen?dog.dna:undefined,home:H}))}catch(e){}}
-let savedDog=null, dogChosen=false;   // 아직 고르지 않은 임시 강아지는 저장하지 않는다
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({treats:S.treats,friends:[...S.friends],ribbon:S.ribbon,donated:S.donated,look:S.look,name:S.name,party:dogChosen?S.party:undefined,beaten:S.beaten,home:H}))}catch(e){}}
+let dogChosen=false;   // 아직 고르지 않은 임시 강아지는 저장하지 않는다
 (function load(){try{
   const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(!d)return;
   S.treats=d.treats|0; S.friends=new Set(d.friends||[]); S.ribbon=d.ribbon||null; S.donated=d.donated|0;
   if(d.look&&typeof d.look==='object')S.look={...LOOK0,...d.look};
   if(typeof d.name==='string'&&d.name.trim())S.name=d.name.trim().slice(0,8);
-  if(d.dog&&typeof d.dog.c1==='string')savedDog=d.dog;
+  if(Array.isArray(d.party))S.party=d.party.map(cleanMember).filter(Boolean).slice(0,PARTY_MAX);
+  else if(d.dog&&typeof d.dog.c1==='string')S.party=[newMember(d.dog,3)];   // 한 마리만 저장하던 예전 기록
+  if(d.beaten&&typeof d.beaten==='object')for(const k in d.beaten)if(typeof d.beaten[k]==='number')S.beaten[k]=d.beaten[k];
   if(d.home&&Array.isArray(d.home.placed)){
     H.wall=(d.home.wall|0)%WALLS.length; H.floor=(d.home.floor|0)%FLOORS.length; H.inv=d.home.inv||{};
     H.placed=d.home.placed.filter(f=>FURN[f.id]);
@@ -392,9 +508,9 @@ let savedDog=null, dogChosen=false;   // 아직 고르지 않은 임시 강아�
   for(let i=0;i<S.donated;i++)addNpc();
 }catch(e){}})();
 /* 파트너 강아지: 저장된 아이가 없으면 임시로 한 마리를 두고, 시작할 때 보호소에서 고르게 한다 */
-setMyDog(savedDog||randomDna());
-dogChosen=!!savedDog;
-const needAdopt=!savedDog;
+setMyDog(S.party.length?S.party[0].dna:randomDna());
+dogChosen=S.party.length>0;
+const needAdopt=!dogChosen;
 rebuildHome();
 
 /* 서 있는 자리가 가구에 막혔으면 가장 가까운 빈칸으로 옮긴다 */
@@ -415,6 +531,7 @@ function homeUi(){
   if(home)$('hCozy').textContent=cozy();
 }
 function enterHome(){
+  if(healAll()){save(); setTimeout(()=>toast('집에서 쉬면서 무리 모두 기운을 되찾았어요'),1900)}
   if(catcher.on)catcherGone('집으로 무사히 피했어요! 개장수가 포기하고 떠났어요');
   scene='home'; camInit=false; idleT=0;
   player.x=MAT.tx*T+8; player.y=RH*T-8; player.face='up';
@@ -606,6 +723,7 @@ function stepHearts(dt){for(let i=hearts.length-1;i>=0;i--){hearts[i].t+=dt; if(
 function showAction(){action=findAction(); act.style.display=action?'block':'none'; if(action&&act.textContent!==action.label)act.textContent=action.label}
 function findAction(){
   if(scene==='home')return homeAction();
+  if(scene==='field')return fieldAction();
   for(const b of buildings){
     if(Math.abs(player.x-(b.dx*T+8))<12&&player.y>b.ty*T&&player.y<(b.ty+1)*T+6)return {label:b.name+' 들어가기',run:()=>enter(b)};
   }
@@ -796,12 +914,421 @@ function dangerUi(){
   else el.style.display='none';
 }
 
+/* ================= 마을 밖: 이동, 야생동물 만남, NPC ================= */
+const BATTLE_PACE={k:1};          // 배틀 메시지 속도 (확인할 때 줄여 쓴다)
+let battle=null, encounterCd=0, stepAcc=0, fieldCut=null;
+const TRAINERS=[
+  {id:'jia',name:'산책하는 지아',hx:14*T+8,hy:18*T+8,face:'down',dir:1,
+   look:{hair:'pony',hairCol:'#8a5a3c',skin:'#ffd9b8',top:'stripe',topCol:'#6f9be0',botCol:'#3a3f4c',hat:'none',hatCol:'#e8565b'},
+   line:'안녕! 우리 아이들이랑 한판 겨뤄 볼래?',after:'다음엔 더 잘할 거야! 또 놀자!',
+   dogs:[{seed:201,lv:3,n:'몽이'},{seed:202,lv:4,n:'뭉치'}]},
+  {id:'doyun',name:'훈련사 도윤',hx:27*T,hy:9*T+4,face:'down',dir:1,
+   look:{hair:'short',hairCol:'#2b2322',skin:'#f2c29a',top:'hood',topCol:'#e8565b',botCol:'#3a3f4c',hat:'cap',hatCol:'#3a3f4c'},
+   line:'훈련 성과를 보여 줄 차례군요. 정정당당하게 겨뤄 봅시다!',after:'좋은 팀이네요. 훈련을 더 해야겠어요.',
+   dogs:[{seed:203,lv:6,n:'탄이'},{seed:204,lv:5,n:'별이'},{seed:205,lv:7,n:'대장'}]},
+  {id:'hiker',name:'등산객 아저씨',hx:38*T,hy:22*T+4,face:'up',dir:-1,
+   look:{hair:'short',hairCol:'#7d8fb0',skin:'#c98e68',top:'tee',topCol:'#7fb38a',botCol:'#8a6a4c',hat:'beanie',hatCol:'#f4c95a'},
+   line:'허허, 우리 백구 만만치 않을 텐데? 한번 붙어 볼 텐가?',after:'자네 강아지들 참 다부지구먼!',
+   dogs:[{seed:206,lv:9,n:'백구'}]},
+];
+TRAINERS.forEach(tr=>{tr.x=tr.hx; tr.y=tr.hy; tr.moving=false; tr.pet=dogFrom(randomDna(seeded(tr.dogs[0].seed)))});
+const WILD={
+  squirrel:{n:'청설모',hp:.75,atk:.9,def:.75,spd:1.35,skills:['gnaw','acorn','feint'],xp:5},
+  raccoon:{n:'너구리',hp:1,atk:1,def:1,spd:1,skills:['scratch','feint','gnaw'],xp:6},
+  deer:{n:'고라니',hp:1.1,atk:1.1,def:.9,spd:1.3,skills:['kick','butt'],xp:7},
+  boar:{n:'멧돼지',hp:1.6,atk:1.4,def:1.4,spd:.7,skills:['charge','tusk','snort'],xp:10},
+};
+
+function goField(){
+  if(catcher.on){player.x=MW*T-16; toast('쫓기는 중에는 마을을 나갈 수 없어요! 집으로 피하세요!'); return}
+  if(!S.party.length){player.x=MW*T-16; toast('함께할 강아지가 있어야 마을 밖으로 나갈 수 있어요'); return}
+  scene='field'; map=fieldMap; camInit=false; encounterCd=2; fieldCut=null;
+  TRAINERS.forEach(tr=>{tr.x=tr.hx; tr.y=tr.hy; tr.moving=false; tr.notice=0});
+  player.x=2*T+4; player.y=20*T; player.dir=1; player.face='side';
+  dog.x=player.x-10; dog.y=player.y+2; dog.sniff=null; dog.swimT=0; dog.swim=false; dog.sit=0;
+  toast('마을 밖으로 나왔어요. 풀숲에서는 야생동물이 튀어나와요!');
+}
+function goVillage(){
+  scene='village'; map=villageMap; camInit=false; fieldCut=null;
+  player.x=MW*T-20; player.y=20*T; player.dir=-1; player.face='side';
+  dog.x=player.x+10; dog.y=player.y+2;
+}
+function followDog(dt){   // 마을 밖에서는 냄새 맡기나 물놀이 없이 따라오기만 한다
+  const gd=dist(player,dog); dog.moving=false; dog.swim=false; dog.alert=Math.max(0,dog.alert-dt);
+  if(gd>18){const sp=Math.min(88,gd*4+6)*dt, dx=(player.x-dog.x)/gd*sp, dy=(player.y-dog.y)/gd*sp; dog.moving=moveBy(dog,dx,dy); if(Math.abs(dx)>.05)dog.dir=dx>0?1:-1}
+  if(gd>120){dog.x=player.x-8*player.dir; dog.y=player.y}
+}
+function updateField(dt){
+  encounterCd=Math.max(0,encounterCd-dt);
+  if(player.x<8){goVillage();return}
+  followDog(dt);
+  if(updateTrainers(dt))return;
+  // 풀숲을 걸으면 일정 거리마다 야생동물이 튀어나올 수 있다
+  const moved=Math.hypot(player.x-(player.lx??player.x),player.y-(player.ly??player.y)); player.lx=player.x; player.ly=player.y;
+  if(moved>0&&tileAt(player)===BUSH&&encounterCd<=0){
+    stepAcc+=moved;
+    if(stepAcc>16){stepAcc=0; if(Math.random()<.08)startWild()}
+  }
+}
+function startWild(){
+  const far=Math.floor(player.x/T)>=FIELD_SPLIT;
+  const kind=pick(far?['deer','deer','raccoon','boar']:['squirrel','squirrel','raccoon']);
+  const lv=(far?5:2)+Math.floor(Math.random()*(far?4:3))+(kind==='boar'?2:0);
+  return startBattle('wild',[wildFighter(kind,lv)],null);
+}
+/* NPC: 바라보는 쪽 가까이 오면 알아채고 다가와서 배틀을 건다. 이긴 뒤에는 말을 걸어 다시 겨룰 수 있다 */
+function updateTrainers(dt){
+  if(fieldCut){
+    const c=fieldCut, tr=c.tr;
+    if(c.phase==='notice'){c.t-=dt; if(c.t<=0)c.phase='walk'; return true}
+    const d=dist(tr,player);
+    if(d>20){
+      const sp=70*dt, dx=(player.x-tr.x)/d, dy=(player.y-tr.y)/d;
+      tr.moving=moveBy(tr,dx*sp,dy*sp); if(Math.abs(dx)>.1)tr.dir=dx>0?1:-1;
+      tr.face=Math.abs(dy)>Math.abs(dx)?(dy<0?'up':'down'):'side';
+      if(tr.moving)return true;
+    }
+    tr.moving=false; tr.notice=0; fieldCut=null; startTrainerBattle(tr); return true;
+  }
+  for(const tr of TRAINERS){
+    if(S.beaten[tr.id]||encounterCd>0)continue;
+    const d=dist(tr,player); if(d>72||d<1)continue;
+    const fv=tr.face==='up'?[0,-1]:tr.face==='down'?[0,1]:[tr.dir,0];
+    if(((player.x-tr.x)*fv[0]+(player.y-tr.y)*fv[1])/d>.8){
+      fieldCut={tr,phase:'notice',t:.8}; tr.notice=1; player.moving=false; dog.alert=1;
+      return true;
+    }
+  }
+  return false;
+}
+function startTrainerBattle(tr){
+  return startBattle('npc',tr.dogs.map(d=>npcDogFighter(d.seed,d.lv,d.n)),tr);
+}
+function fieldAction(){
+  for(const tr of TRAINERS)if(dist(tr,player)<24)
+    return {label:jo(tr.name,'과','와')+' 이야기하기',run(){
+      const t=S.beaten[tr.id];
+      if(t&&Date.now()-t<120000)toast(`${tr.name}: ${tr.after}`);
+      else startTrainerBattle(tr);
+    }};
+  return null;
+}
+
+/* ================= 배틀 ================= */
+const mods=()=>({atk:1,acc:1,guard:0,focus:false});
+function wildFighter(kind,lv){
+  const w=WILD[kind], max=Math.round((28+lv*5)*w.hp);
+  return {kind,name:w.n,lv,max,hp:max,atk:Math.round((11+lv*2)*w.atk),def:Math.round((10+lv*1.6)*w.def),spd:Math.round((8+lv*1.3)*w.spd),skills:w.skills,xp:w.xp};
+}
+function dogFighter(m){   // 내 강아지. 체력은 무리 기록(m.hp)에 바로 반영된다
+  const bs=dogBattleStats(m.dna,m.lv);
+  return {m,name:m.dna.name||'강아지',lv:m.lv,max:bs.max,get hp(){return m.hp},set hp(v){m.hp=v},atk:bs.atk,def:bs.def,spd:bs.spd,skills:skillsOf(m.dna,m.lv),view:dogFrom(m.dna)};
+}
+function npcDogFighter(seed,lv,name){
+  const dna=randomDna(seeded(seed)); dna.name=name; const bs=dogBattleStats(dna,lv);
+  return {name,lv,max:bs.max,hp:bs.max,atk:bs.atk,def:bs.def,spd:bs.spd,skills:skillsOf(dna,lv),view:dogFrom(dna),xp:8};
+}
+function startBattle(type,foes,trainer){
+  const mi=S.party.findIndex(m=>m.hp>0); if(mi<0)return false;
+  battle={type,foes,fi:0,foe:foes[0],mi,me:dogFighter(S.party[mi]),modMe:mods(),modFoe:mods(),runs:0,trainer,
+    t0:nowSec(),hitMe:0,hitFoe:0,lungeMe:0,lungeFoe:0,busy:true};
+  player.moving=false; dog.moving=false; stepAcc=0;
+  wrap.classList.add('inBattle'); $('battle').classList.add('on'); battleUi();
+  battleIntro();
+  return true;
+}
+const foeLabel=b=>b.type==='wild'?'야생 '+b.foe.name:b.foe.name;
+let sayDone=null;
+function say(text,ms){
+  $('bMsg').textContent=text; $('bMenu').textContent='';
+  return new Promise(res=>{
+    const done=()=>{clearTimeout(tm); sayDone=null; res()};
+    const tm=setTimeout(done,(ms||1100)*BATTLE_PACE.k); sayDone=done;
+  });
+}
+$('battle').addEventListener('click',e=>{if(sayDone&&!e.target.closest('#bMenu'))sayDone()});   // 화면을 누르면 다음 메시지로
+function menu(items){
+  const box=$('bMenu'); box.textContent='';
+  items.forEach(([label,fn,cls,off,sub])=>{
+    const b=document.createElement('button'); b.textContent=label; if(cls)b.className=cls; b.disabled=!!off;
+    if(sub){const s=document.createElement('small'); s.textContent=sub; b.appendChild(s)}
+    b.onclick=()=>{if(!battle||battle.busy)return; fn()}; box.appendChild(b);
+  });
+}
+async function battleIntro(){
+  const b=battle;
+  if(b.type==='wild')await say(`풀숲에서 ${jo('야생 '+b.foe.name,'이','가')} 튀어나왔어요!`);
+  else{await say(`${b.trainer.name}: ${b.trainer.line}`,1600); await say(`${jo(b.trainer.name,'이','가')} ${eul(b.foe.name)} 내보냈어요!`)}
+  await say(`${b.me.name}, 부탁해!`,800);
+  menuMain();
+}
+function menuMain(){
+  const b=battle; if(!b)return; b.busy=false; battleUi();
+  $('bMsg').textContent=`${jo(b.me.name,'은','는')} 무엇을 할까요?`;
+  const spare=S.party.filter((m,i)=>i!==b.mi&&m.hp>0).length;
+  menu([['기술',menuSkills,'pri'],['무리',()=>menuParty(false),'',!spare,spare?`교체할 수 있는 아이 ${spare}`:'교체할 아이가 없어요'],
+    ['간식 주기',useTreat,'',S.treats<3||b.me.hp>=b.me.max,`간식 3개로 체력 회복 (${S.treats}개)`],
+    ['도망가기',tryRun,'',false,b.type==='npc'?'대결 중에는 못 도망가요':'']]);
+}
+function menuSkills(){
+  const b=battle;
+  menu([...b.me.skills.map(k=>{const s=SKILLS[k]; return [s.n,()=>turn({t:'skill',k}),'',false,s.pow?`위력 ${s.pow} · 명중 ${s.acc}`:'보조 · '+s.d]}),['뒤로',menuMain]]);
+}
+function menuParty(forced){
+  const b=battle, list=[];
+  S.party.forEach((m,i)=>{if(i!==b.mi&&m.hp>0)list.push([`${m.dna.name} Lv${m.lv}`,()=>forced?forcedSwitch(i):turn({t:'switch',i}),'',false,`체력 ${m.hp}/${maxHpOf(m)}`])});
+  if(!forced)list.push(['뒤로',menuMain]);
+  b.busy=false; menu(list);
+  if(forced)$('bMsg').textContent='누구를 내보낼까요?';
+}
+async function forcedSwitch(i){const b=battle; b.busy=true; await switchTo(i); menuMain()}
+async function switchTo(i){
+  const b=battle; b.mi=i; b.me=dogFighter(S.party[i]); b.modMe=mods(); b.t0=nowSec(); battleUi();
+  await say(`${b.me.name}, 부탁해!`,800);
+}
+async function turn(a){
+  const b=battle; if(!b||b.busy)return; b.busy=true;
+  const foeSkill=pick(b.foe.skills);
+  const meFirst=a.t!=='skill'||SKILLS[a.k].first||b.me.spd*(.9+Math.random()*.2)>=b.foe.spd*(.9+Math.random()*.2);
+  for(const who of meFirst?['me','foe']:['foe','me']){
+    if(!battle)return;
+    if(who==='me'){
+      if(a.t==='skill')await useSkill('me',a.k);
+      else if(a.t==='switch')await switchTo(a.i);
+      else if(a.t==='treat'){
+        S.treats-=3; hud(); const n=Math.min(b.me.max-b.me.hp,Math.round(b.me.max*.4)); b.me.hp+=n; battleUi();
+        await say(`${b.me.name}에게 간식을 줬어요. 체력이 ${n} 회복됐어요!`);
+      }
+    }else await useSkill('foe',foeSkill);
+    if(await checkFaint())return;
+  }
+  menuMain();
+}
+function useTreat(){turn({t:'treat'})}
+async function useSkill(side,k){
+  const b=battle, sk=SKILLS[k], me=side==='me';
+  const A=me?b.me:b.foe, D=me?b.foe:b.me, mA=me?b.modMe:b.modFoe, mD=me?b.modFoe:b.modMe;
+  const aName=me?A.name:foeLabel(b), dName=me?foeLabel(b):D.name;
+  b[me?'lungeMe':'lungeFoe']=nowSec();
+  await say(`${aName}의 ${sk.n}!`,800);
+  if(Math.random()*100>sk.acc*mA.acc){await say('하지만 빗나갔어요!',800); return}
+  if(sk.pow){
+    const crit=mA.focus||Math.random()<.08; mA.focus=false;
+    const atk=A.atk*mA.atk;
+    let dmg=sk.pow*atk/(atk+D.def)*(.5+A.lv/20)*(.85+Math.random()*.15)*(crit?1.5:1);
+    const guarded=mD.guard>0; if(guarded){dmg*=.5; mD.guard--}
+    dmg=Math.max(1,Math.round(dmg)); D.hp=Math.max(0,D.hp-dmg);
+    b[me?'hitFoe':'hitMe']=nowSec(); battleUi();
+    if(crit)await say('급소에 맞았어요!',700);
+    if(guarded)await say(`${jo(dName,'이','가')} 막아서서 피해가 절반이 됐어요`,800);
+  }
+  switch(sk.eff){
+    case 'atkDown': case 'atkDown2':
+      mD.atk=Math.max(.45,mD.atk*(sk.eff==='atkDown'?.8:.65)); await say(`${dName}의 공격이 ${sk.eff==='atkDown'?'떨어졌어요':'크게 떨어졌어요'}!`,900); break;
+    case 'accDown': mD.acc=Math.max(.5,mD.acc*.8); await say(`${jo(dName,'은','는')} 헷갈려서 잘 못 맞히게 됐어요!`,900); break;
+    case 'focus': mA.focus=true; await say(`${jo(aName,'이','가')} 약점을 찾아냈어요! 다음 공격은 급소에 맞아요`,900); break;
+    case 'guard': mA.guard=2; await say(`${jo(aName,'이','가')} 단단히 막아설 준비를 했어요!`,900); break;
+    case 'heal': {const n=Math.min(A.max-A.hp,Math.round(A.max*.35)); A.hp+=n; battleUi(); await say(`${jo(aName,'이','가')} 버티면서 체력을 ${n} 되찾았어요!`,900); break}
+    case 'atkUp': mA.atk=Math.min(1.6,mA.atk*1.25); await say(`${aName}의 공격이 올라갔어요!`,900); break;
+  }
+}
+async function checkFaint(){   // 누군가 쓰러지면 true (이번 차례는 여기서 끝난다)
+  const b=battle;
+  if(b.foe.hp<=0){
+    await say(b.type==='wild'?`${jo(foeLabel(b),'이','가')} 지쳐서 숲속으로 달아났어요!`:`${jo(b.foe.name,'이','가')} 지쳐서 쓰러졌어요!`);
+    await giveXp(b.me.m,Math.round(b.foe.lv*b.foe.xp*(b.type==='npc'?1.4:1)));
+    if(b.type==='npc'&&b.fi<b.foes.length-1){
+      b.fi++; b.foe=b.foes[b.fi]; b.modFoe=mods(); b.t0=nowSec(); battleUi();
+      await say(`${jo(b.trainer.name,'이','가')} ${eul(b.foe.name)} 내보냈어요!`);
+      menuMain(); return true;
+    }
+    if(b.type==='wild'){const n=Math.ceil(b.foe.lv/2)+Math.floor(Math.random()*3); S.treats+=n; hud(); await say(`풀숲에서 간식 ${n}개를 주웠어요!`)}
+    else{
+      const n=b.foes.reduce((s,f)=>s+f.lv*3,0); S.treats+=n; S.beaten[b.trainer.id]=Date.now(); hud();
+      await say(`${b.trainer.name}: ${b.trainer.after}`,1500); await say(`${b.trainer.name}에게서 간식 ${n}개를 받았어요!`);
+    }
+    endBattle('win'); return true;
+  }
+  if(b.me.hp<=0){
+    await say(`${jo(b.me.name,'이','가')} 지쳐서 쓰러졌어요…`);
+    if(S.party.some(m=>m.hp>0)){menuParty(true); return true}
+    await say('무리 모두 지쳐 버렸어요…'); await say('서둘러 집으로 돌아가 쉬었어요.');
+    endBattle('lose'); return true;
+  }
+  return false;
+}
+async function giveXp(m,gain){
+  m.xp+=gain; battleUi(); await say(`${jo(m.dna.name,'이','가')} 경험치를 ${gain} 얻었어요!`,900);
+  while(m.lv<LV_MAX&&m.xp>=xpNeed(m.lv)){
+    const before=skillsOf(m.dna,m.lv), oldMax=maxHpOf(m);
+    m.xp-=xpNeed(m.lv); m.lv++; m.hp=Math.min(maxHpOf(m),m.hp+maxHpOf(m)-oldMax);
+    if(battle&&battle.me.m===m){const keep=battle.modMe; battle.me=dogFighter(m); battle.modMe=keep}
+    battleUi(); await say(`레벨 업! ${m.dna.name} → Lv${m.lv}`,1200);
+    for(const k of skillsOf(m.dna,m.lv))if(!before.includes(k))await say(`${jo(m.dna.name,'이','가')} 새 기술 ${eul(SKILLS[k].n)} 배웠어요!`,1300);
+  }
+}
+async function tryRun(){
+  const b=battle; if(b.busy)return; b.busy=true;
+  if(b.type==='npc'){await say('대결 중에는 도망칠 수 없어요!',900); menuMain(); return}
+  b.runs++;
+  if(Math.random()<Math.min(.95,.5+(b.me.spd-b.foe.spd)/30+(b.runs-1)*.2)){await say('무사히 도망쳤어요!',900); endBattle('run'); return}
+  await say('도망치지 못했어요!',900);
+  await useSkill('foe',pick(b.foe.skills));
+  if(await checkFaint())return;
+  menuMain();
+}
+function endBattle(res){
+  battle=null; sayDone=null; encounterCd=4; stepAcc=0;
+  wrap.classList.remove('inBattle'); $('battle').classList.remove('on');
+  if(res==='lose'){scene='village'; map=villageMap; enterHome()}
+  hud();
+}
+function battleUi(){
+  const b=battle; if(!b)return;
+  const hpBar=(el,hp,max)=>{const r=Math.max(0,hp/max); el.style.width=Math.round(r*100)+'%'; el.className=r>.5?'':r>.2?'mid':'low'};
+  $('bFoeName').textContent=foeLabel(b); $('bFoeLv').textContent='Lv'+b.foe.lv; hpBar($('bFoeHp'),b.foe.hp,b.foe.max);
+  $('bFoeSub').textContent=b.type==='npc'?`${b.trainer.name}의 강아지 ${b.fi+1}/${b.foes.length}`:'';
+  const m=b.me.m; $('bMeName').textContent=b.me.name; $('bMeLv').textContent='Lv'+m.lv; hpBar($('bMeHp'),m.hp,maxHpOf(m));
+  $('bMeSub').textContent=`체력 ${m.hp}/${maxHpOf(m)} · 무리 ${S.party.map(x=>x.hp>0?'●':'○').join('')}`;
+  $('bMeXp').style.width=Math.round(Math.min(1,m.xp/xpNeed(m.lv))*100)+'%';
+}
+
+/* ---------- 배틀 화면 그리기 ---------- */
+function drawBattle(t){
+  const b=battle, W=VW, Hh=VH, now=nowSec();
+  ctx.setTransform(SC,0,0,SC,0,0);
+  $('bMe').style.bottom=($('bPanel').offsetHeight+10)+'px';   // 아래 칸 높이가 바뀌어도 그 위에 붙어 있게
+  const panel=$('bPanel').offsetHeight*VW/Math.max(1,wrap.clientWidth), meH=$('bMe').offsetHeight*VW/Math.max(1,wrap.clientWidth);
+  const horizon=Hh*.34;
+  let g=ctx.createLinearGradient(0,0,0,horizon); g.addColorStop(0,'#a9dcff'); g.addColorStop(1,'#e6f6ff');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,horizon+1);
+  for(let i=0;i<7;i++){const x=i*34-6+(i%2)*9; circ(x,horizon+2,16+(i%3)*4,'#7cc47a'); circ(x+12,horizon+4,12,'#6cb86b')}   // 먼 숲
+  g=ctx.createLinearGradient(0,horizon,0,Hh); g.addColorStop(0,'#9fdc86'); g.addColorStop(1,'#79c565');
+  ctx.fillStyle=g; ctx.fillRect(0,horizon,W,Hh-horizon);
+  for(let i=0;i<26;i++){const x=(i*53)%W, y=horizon+8+((i*37)%Math.max(10,Hh-horizon-20)); line(x,y,x-1,y-3,.8,'#6cb85e'); line(x+1.5,y,x+2.5,y-3,.8,'#6cb85e')}
+  const fx=W*.7, fy=Math.max(horizon+34,Hh*.42), mx=W*.3, my=Math.max(fy+40,Hh-panel-meH-4);
+  ell(fx,fy,36,8,'rgba(50,110,40,.28)'); ell(mx,my,44,9,'rgba(50,110,40,.28)');
+  const k=Math.min(1,(now-b.t0)/.45);   // 나올 때 미끄러져 들어온다
+  const hit=(t0)=>now-t0<.5&&Math.floor(now*20)%2===0, lunge=(t0)=>now-t0<.25?Math.sin((now-t0)/.25*Math.PI)*8:0;
+  if(!hit(b.hitFoe)){
+    const x=fx+(1-k)*90-lunge(b.lungeFoe), fainted=b.foe.hp<=0;
+    ctx.globalAlpha=fainted?.35:1;
+    if(b.foe.kind)drawWild(b.foe.kind,x,fy+(fainted?4:0),2.1,-1,t);
+    else{ctx.save(); ctx.translate(x,fy); ctx.scale(2.1,2.1); drawDog({x:0,y:0,dir:-1,moving:false,look:b.foe.view.look,alert:0},t,null); ctx.restore()}
+    ctx.globalAlpha=1;
+  }
+  if(!hit(b.hitMe)){
+    const x=mx-(1-k)*90+lunge(b.lungeMe), fainted=b.me.hp<=0;
+    ctx.globalAlpha=fainted?.35:1;
+    ctx.save(); ctx.translate(x,my); ctx.scale(2.5,2.5); drawDog({x:0,y:0,dir:1,moving:false,look:b.me.view.look,alert:0},t,null); ctx.restore();
+    ctx.globalAlpha=1;
+  }
+  if(k<1){ctx.fillStyle=`rgba(255,255,255,${1-k})`; ctx.fillRect(0,0,W,Hh)}   // 만날 때 번쩍
+  ctx.setTransform(1,0,0,1,0,0);
+}
+/* 야생동물: 발밑이 (0,0), 오른쪽을 보는 모습으로 그린 뒤 f=-1이면 뒤집는다 */
+function drawWild(kind,x,y,s,f,t){
+  const O='#4a3027', P=()=>new Path2D(), part=(p,c,w)=>{edge(p,O,w||1.1); fillPath(p,c)};
+  const E=(cx,cy,rx,ry,rot)=>{const p=P(); p.ellipse(cx,cy,rx,ry,rot||0,0,7); return p};
+  const bob=Math.sin(t*3)*.3;
+  shadow(x,y,10*s,2.6*s);
+  ctx.save(); ctx.translate(x,y+bob); ctx.scale(f*s,s);
+  if(kind==='squirrel'){
+    const tail=P(); tail.moveTo(-2,-3); tail.bezierCurveTo(-13,-4,-14,-20,-7,-24); tail.bezierCurveTo(-1,-27,3,-22,-1,-20); tail.bezierCurveTo(-7,-17,-6,-9,1,-6); tail.closePath();
+    part(tail,'#7a5f4f'); ctx.save(); ctx.clip(tail); ell(-9,-14,2.4,7,'#9a7d6a',.3); ctx.restore();
+    part(E(1,-7,5.5,7),'#8a6e5c'); fillPath(E(3,-6,3,5),'#efe2d0');
+    part(E(0,-1,4,1.6),'#7a5f4f');
+    const ear=P(); ear.moveTo(2.8,-18.5); ear.lineTo(2.4,-24); ear.lineTo(5,-19.3); ear.closePath(); part(ear,'#6e5446',.8);
+    part(E(5,-15,4.6,4.4),'#8a6e5c'); fillPath(E(8.4,-13.8,2.3,1.9),'#efe2d0');
+    circ(10.5,-14.4,.8,'#2b1d1a'); circ(6.4,-16,1.05,'#1f1512'); circ(6.7,-16.3,.35,'#fff');
+    part(E(7.2,-9,1.7,2.1),'#b5793c',.8); fillPath(E(7.2,-10.6,1.9,.9),'#7a5230');   // 도토리
+  }else if(kind==='raccoon'){
+    const tail=P(); tail.moveTo(-6,-7); tail.bezierCurveTo(-11,-8,-15,-5,-15,-1); tail.bezierCurveTo(-13,1,-9,-2,-5,-3.5); tail.closePath();
+    part(tail,'#8f8173'); ctx.save(); ctx.clip(tail); for(const xx of [-13.5,-10.5,-7.5])ell(xx,-4,1.2,4,'#3a302c',.5); ctx.restore();
+    for(const lx of [-5,-2,3,6])line(lx,-4,lx,-.6,2.6,'#3a302c');
+    part(E(0,-7,8,5.2),'#8f8173'); fillPath(E(1,-4.2,5.5,2),'#b8ab9c');
+    for(const ex of [5.3,8.8]){part(E(ex,-15.2,1.8,1.8),'#3a302c',.8); circ(ex,-15,.9,'#b8ab9c')}
+    part(E(8,-11,5,4.6),'#a39585'); fillPath(E(10.8,-9.6,2.8,2),'#f1ebe3');
+    fillPath(E(8.6,-11.8,4.2,1.8,-.1),'#3a302c'); circ(9.6,-12,1,'#fff'); circ(9.8,-12,.6,'#1f1512');
+    circ(13.2,-10.2,.9,'#1f1512');
+  }else if(kind==='deer'){
+    for(const [lx,c] of [[-5,'#a17c52'],[-2.5,'#a17c52'],[4,'#b48a5d'],[6.5,'#b48a5d']]){line(lx,-13,lx+.3,-.8,1.9,O); line(lx,-13,lx+.3,-.8,1.1,c); circ(lx+.3,-.6,.8,'#3a302c')}
+    part(E(0,-15,8.5,4.6),'#c9a171'); fillPath(E(.5,-12.4,6,1.8),'#ead8b8');
+    const neck=P(); neck.moveTo(4.5,-18); neck.lineTo(8.5,-27); neck.lineTo(12,-25.5); neck.lineTo(8,-14); neck.closePath(); part(neck,'#c9a171');
+    part(E(8.6,-31,1.5,3.4,-.35),'#b48a5d',.8); fillPath(E(8.6,-31,.8,2.4,-.35),'#e9c6b0');
+    part(E(11.3,-26.6,3.6,3),'#c9a171'); part(E(14.4,-25.4,2.4,1.8),'#d6b58d',.8);
+    circ(16.4,-25.9,.95,'#1f1512'); circ(11.8,-27.6,.95,'#1f1512'); circ(12.1,-27.9,.3,'#fff');
+    line(13.9,-24.3,14.2,-22,.8,'#fffaf0');   // 송곳니
+  }else if(kind==='boar'){
+    for(const lx of [-6,-2.5,3.5,7])line(lx,-6,lx,-.6,3,'#2e2019');
+    part(E(0,-10,11,7.2),'#5a4033');
+    ctx.fillStyle='#3e2c22'; ctx.beginPath(); ctx.moveTo(-9,-14); for(let i=0;i<9;i++){const xx=-9+i*2; ctx.lineTo(xx+1,-19+(i%2)*1.6); ctx.lineTo(xx+2,-16.2)} ctx.lineTo(9,-13); ctx.closePath(); ctx.fill();
+    fillPath(E(0,-6,7,2.2),'#6e5040');
+    const ear=P(); ear.moveTo(5.5,-14.5); ear.lineTo(6,-19); ear.lineTo(8.6,-15.4); ear.closePath(); part(ear,'#4a3428',.8);
+    part(E(10.5,-10,5.6,4.8),'#5a4033'); part(E(15.8,-8.6,1.9,2.6),'#c98f78',.8);
+    circ(16.2,-9.4,.45,'#5a3a2a'); circ(16.2,-7.8,.45,'#5a3a2a');
+    circ(11.4,-12.2,.9,'#1f1512'); circ(11.6,-12.4,.3,'#fff');
+    ctx.strokeStyle='#fffaf0'; ctx.lineWidth=1.1; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(14.4,-6.3); ctx.quadraticCurveTo(16.6,-6.6,16.8,-10.2); ctx.stroke();   // 엄니
+  }
+  ctx.restore();
+}
+
+/* ---------- 마을 밖 그리기 ---------- */
+function drawTuft(x,y,sw,dark){
+  ctx.fillStyle=dark?'#3f8a3d':'#5fb257';
+  for(const [ox,h,lean] of [[-2.2,5,-.8],[0,7,.2],[2.2,5.5,.9]]){
+    ctx.beginPath(); ctx.moveTo(x+ox-1,y); ctx.quadraticCurveTo(x+ox+lean+sw*.6,y-h*.6,x+ox+lean*1.6+sw,y-h); ctx.lineTo(x+ox+1,y); ctx.closePath(); ctx.fill();
+  }
+}
+function drawGate(gx,label,arrowLeft){   // 출입구 기둥과 표지판
+  for(const [py,top] of [[19*T-1,true],[21*T+5,false]]){
+    shadow(gx,py,4,1.4); rr(gx-2,py-18,4,18,1.4,'#8a5a3c'); rr(gx-2.6,py-19.5,5.2,2.6,1.2,'#6e4630');
+    if(top){
+      rr(gx-15,py-30,30,10,2.5,'#c79668'); rr(gx-15,py-30,30,10,2.5,'rgba(0,0,0,0)');
+      ctx.font='700 5px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillStyle='#4a3027'; ctx.fillText((arrowLeft?'← ':'')+label+(arrowLeft?'':' →'),gx,py-24.8); ctx.textBaseline='alphabetic';
+    }
+  }
+}
+function drawField(t){
+  const gx=Math.max(0,Math.min(MW*T-VW,player.x-VW/2)), gy=Math.max(0,Math.min(MH*T-VH,player.y-VH*.55));
+  if(!camInit){camX=gx;camY=gy;camInit=true}else{camX+=(gx-camX)*.14;camY+=(gy-camY)*.14}
+  ctx.setTransform(SC,0,0,SC,-camX*SC,-camY*SC);
+  drawGround(t);
+  visTiles(1,(tx,ty,v)=>{if(v===BUSH)blob(tx,ty,v,1.6,6,'#5aa850')});
+  visTiles(1,(tx,ty,v)=>{if(v===BUSH)for(let i=0;i<3;i++)drawTuft(tx*T+3+i*5+((tx+ty+i)%2)*1.5,ty*T+5+((tx*3+i)%3)*4.5,Math.sin(t*2+tx*.7+i)*.8,i%2)});
+  const list=[];
+  visTiles(2,(tx,ty,v)=>{if(v===TREE)list.push({y:ty*T+T-1,f:()=>drawTree(tx*T+8,ty*T+T-1,t)})});
+  TRAINERS.forEach(tr=>{
+    list.push({y:tr.y+2,f:()=>drawDog({x:tr.x+12*(tr.dir||1),y:tr.y+2,dir:tr.dir||1,moving:tr.moving,look:tr.pet.look,alert:0},t+tr.hx,null)});
+    list.push({y:tr.y,f:()=>{drawPerson({...tr,ph:tr.hx},t); drawName(tr.x,tr.y-27,tr.name);
+      if(tr.notice){circ(tr.x,tr.y-36,4.4,'#fff8ef'); rr(tr.x-.9,tr.y-39,1.8,4.2,.9,'#e8565b'); circ(tr.x,tr.y-33.4,.95,'#e8565b')}}});
+  });
+  others.forEach(o=>{
+    if(o.sc!=='f')return;
+    list.push({y:o.dog.y,f:()=>drawDog(o.dog,t+o.ph,o.dog.ribbon)});
+    list.push({y:o.y,f:()=>{drawPerson(o,t); drawName(o.x,o.y-27,o.name); if(o.b){circ(o.x+9,o.y-31,4.6,'#fff8ef'); ctx.font='6px sans-serif'; ctx.textAlign='center'; ctx.fillText('⚔',o.x+9,o.y-29)}}});
+  });
+  list.push({y:dog.y,f:()=>drawDog(dog,t,S.ribbon)});
+  list.push({y:player.y,f:()=>{drawPerson(player,t); if(net.on)drawName(player.x,player.y-27,S.name)}});
+  list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
+  for(const e of [player,dog])if(tileAt(e)===BUSH){drawTuft(e.x-4,e.y+1.5,Math.sin(t*9)*(e.moving?1.4:.3),1); drawTuft(e.x+3.5,e.y+2,Math.sin(t*9+1)*(e.moving?1.4:.3),0)}   // 발이 풀에 묻힌다
+  drawGate(1*T,'마을',true);
+  hearts.forEach(drawHeart);
+  ctx.setTransform(1,0,0,1,0,0);
+}
+function fieldUi(){
+  const el=$('zonePill');
+  if(scene==='field'){el.style.display='block'; el.textContent=Math.floor(player.x/T)>=FIELD_SPLIT?'🌲 깊은 숲':'🌿 얕은 풀숲'}
+  else el.style.display='none';
+}
+
 /* ================= 매 프레임 움직임 ================= */
 function update(dt,t){
-  if(modalOpen)return;
+  if(modalOpen||battle)return;
   if(decor){stepHearts(dt); action=null; act.style.display='none'; return}   // 꾸미는 동안에는 걷지 않는다
   const v=inputVec();
-  if(player.stun>0){player.stun-=dt; v.x=v.y=0}   // 잡혔을 때 잠깐 움직이지 못한다
+  if(player.stun>0||fieldCut){player.stun=Math.max(0,(player.stun||0)-dt); v.x=v.y=0}   // 잡혔을 때, NPC가 다가올 때   // 잡혔을 때 잠깐 움직이지 못한다
   player.moving=Math.hypot(v.x,v.y)>.1;
   if(player.moving){
     const spd=62*(has('zoom')?1.12:1);   // 신나는 발걸음
@@ -810,7 +1337,9 @@ function update(dt,t){
     player.face=Math.abs(v.y)>Math.abs(v.x)?(v.y<0?'up':'down'):'side';
   }
   if(scene==='home'){updateHome(dt); stepHearts(dt); showAction(); dangerUi(); return}
+  if(scene==='field'){updateField(dt); stepHearts(dt); showAction(); dangerUi(); return}
   updateCatcher(dt); if(scene==='home'){dangerUi(); return}   // 문 앞에서 바로 들어간 경우
+  if(player.x>MW*T-9){goField(); if(scene==='field')return}   // 오른쪽 끝 출입구
   updateDog(dt); updateLoot(); dangerUi();
   // 마을 강아지들: 제자리 근처를 어슬렁거린다
   for(const n of npcs){
@@ -880,7 +1409,7 @@ function drawGround(t){
     if(k===0)ell(tx*T+5,ty*T+10,1.7,1,'#e3d1a2'); if(k===3)ell(tx*T+11,ty*T+5,1.3,.9,'#e3d1a2')}});
   visTiles(1,(tx,ty,v)=>{if(v===WATER)blob(tx,ty,v,4.5,11,'#efe2b6')});
   visTiles(1,(tx,ty,v)=>{if(v===WATER)blob(tx,ty,v,1.5,9,'#5fbde6')});
-  ell(37*T+8,30*T+4,50,32,'rgba(255,255,255,.13)');
+  if(scene==='village')ell(37*T+8,30*T+4,50,32,'rgba(255,255,255,.13)');   // 마을 연못의 빛
   visTiles(1,(tx,ty,v)=>{if(v===WATER&&(tx+ty*3)%3===0){
     const px=tx*T, py=ty*T, ox=Math.sin(t*1.2+tx)*2;
     ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.lineWidth=.9; ctx.lineCap='round'; ctx.beginPath();
@@ -1211,6 +1740,7 @@ function drawVillage(t){
   list.push({y:dog.y,f:()=>drawDog(dog,t,S.ribbon)});
   list.push({y:player.y,f:()=>{drawPerson(player,t); if(net.on)drawName(player.x,player.y-27,S.name)}});
   list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
+  drawGate((MW-1)*T,'마을 밖',false);
   hearts.forEach(drawHeart);
   drawChaseHints(t);
   if(player.stun>0)for(let i=0;i<3;i++){const a=t*5+i*2.1; circ(player.x+Math.cos(a)*5,player.y-29+Math.sin(a)*1.6,1,'#ffd166')}
@@ -1300,29 +1830,58 @@ function optionRows(box,rows,obj,onChange){
 }
 const sheet=(id,on)=>{$(id).classList.toggle('on',on); modalOpen=on};
 function adoptDog(dna,name){
+  if(S.party.length>=PARTY_MAX){toast(`무리가 가득 찼어요 (최대 ${PARTY_MAX}마리)`); return false}
   dna.name=(name||'').trim().slice(0,8)||pick(DOG_NAMES);
-  setMyDog(dna); dogChosen=true; save(); netProfile(); toast(dog.dna.name+'와(과) 가족이 됐어요!');
+  const m=newMember(dna,3); S.party.push(m);
+  if(S.party.length===1)setMyDog(m.dna);
+  dogChosen=true; save(); netProfile(); toast(`${jo(m.dna.name,'과','와')} 가족이 됐어요! (무리 ${S.party.length}/${PARTY_MAX})`);
+  return true;
+}
+function setLeader(i){
+  const [m]=S.party.splice(i,1); S.party.unshift(m); setMyDog(m.dna); save(); netProfile();
+  toast(`${jo(m.dna.name,'이','가')} 앞장서요`);
 }
 
-/* ---------- 파트너 정보 화면 ---------- */
+/* ---------- 내 무리 화면 ---------- */
 function barRow(label,ratio,text){
   const row=document.createElement('div'), a=document.createElement('span'), track=document.createElement('i'), fill=document.createElement('b'), c=document.createElement('span');
-  row.className='bar'; a.textContent=label; c.textContent=text; fill.style.width=Math.round(ratio*100)+'%'; track.appendChild(fill); row.append(a,track,c);
+  row.className='bar'; a.textContent=label; c.textContent=text; fill.style.width=Math.round(Math.max(0,Math.min(1,ratio))*100)+'%'; track.appendChild(fill); row.append(a,track,c);
   return row;
 }
+let dSel=0;
 function buildDogInfo(){
-  const d=dog.dna;
-  $('dTitle').textContent=d.name||'이름 없는 아이';
+  const P=S.party; if(dSel>=P.length)dSel=0;
+  $('dCount').textContent=`${P.length}/${PARTY_MAX}`;
+  const grid=$('dParty'); grid.textContent='';
+  P.forEach((m,i)=>{
+    const el=document.createElement('button'), c=document.createElement('canvas'), b=document.createElement('b'), hp=document.createElement('i'), fill=document.createElement('b');
+    el.className='pcard'+(i===dSel?' on':'')+(m.hp<=0?' down':''); c.width=150; c.height=104;
+    b.textContent=(i===0?'★ ':'')+`${m.dna.name} Lv${m.lv}`; fill.style.width=Math.round(m.hp/maxHpOf(m)*100)+'%'; hp.appendChild(fill);
+    el.append(c,b,hp); el.onclick=()=>{dSel=i; buildDogInfo()}; grid.appendChild(el); drawDogOn(c,m.dna);
+  });
+  const m=P[dSel]; if(!m)return;
+  const d=m.dna, bs=dogBattleStats(d,m.lv);
+  $('dTitle').textContent=`${d.name||'이름 없는 아이'} · Lv${m.lv}`+(dSel===0?' · 앞장':'');
   $('dSub').textContent=`${d.sex} · ${d.age}살 추정 · ${describeDog(d)}`;
+  $('dLead').style.display=dSel===0?'none':'';
   const body=$('dBody'); body.textContent='';
   const head=t=>{const h=document.createElement('h3'); h.textContent=t; body.appendChild(h)};
-  head('성향');
-  dog.traits.forEach(t=>{const p=document.createElement('div'), b=document.createElement('b'); p.className='trait'; b.textContent=t.name; p.append(b,t.desc); body.appendChild(p)});
-  head('능력치'); STATS.forEach(([k,n])=>body.appendChild(barRow(n,dog.stats[k]/10,dog.stats[k]+'/10')));
+  const box=(title,desc)=>{const p=document.createElement('div'), b=document.createElement('b'); p.className='trait'; b.textContent=title; p.append(b,desc); body.appendChild(p)};
+  body.appendChild(barRow('체력',m.hp/bs.max,`${m.hp}/${bs.max}`));
+  body.appendChild(barRow('경험치',m.xp/xpNeed(m.lv),`${m.xp}/${xpNeed(m.lv)}`));
+  head('기술');
+  skillsOf(d,m.lv).forEach(k=>{const s=SKILLS[k]; box(s.n+(s.pow?` · 위력 ${s.pow}`:' · 보조'),s.d)});
+  if(d.traits[1]&&m.lv<5)box(`${SKILLS[TRAIT_SKILL[d.traits[1]]].n} · Lv5에 배워요`,SKILLS[TRAIT_SKILL[d.traits[1]]].d);
+  if(m.lv<8)box(`${SKILLS.bite2.n} · Lv8에 배워요`,'물기가 더 세져요.');
+  head('성향'); d.traits.forEach(id=>box(TRAITS[id][0],TRAITS[id][1]));
+  head('배틀 능력'); body.appendChild(barRow('공격',bs.atk/60,String(bs.atk))); body.appendChild(barRow('방어',bs.def/50,String(bs.def))); body.appendChild(barRow('속도',bs.spd/50,String(bs.spd)));
+  head('타고난 능력치'); STATS.forEach(([k,n])=>body.appendChild(barRow(n,d.stats[k]/10,d.stats[k]+'/10')));
+  const full=P.length>=PARTY_MAX; $('dShelter').disabled=full; $('dPhoto').disabled=full;
   drawDogOn($('dcv'),d);
 }
-$('dogBtn').onclick=()=>{buildDogInfo(); sheet('dogInfo',true)};
+$('dogBtn').onclick=()=>{dSel=0; buildDogInfo(); sheet('dogInfo',true)};
 $('dClose').onclick=()=>sheet('dogInfo',false);
+$('dLead').onclick=()=>{setLeader(dSel); dSel=0; buildDogInfo()};
 $('dShelter').onclick=()=>{sheet('dogInfo',false); openAdopt(false)};
 $('dPhoto').onclick=()=>{sheet('dogInfo',false); openPhoto(false)};
 
@@ -1341,7 +1900,7 @@ function buildAdopt(){
 function newAdoptList(){adoptList=Array.from({length:4+Math.floor(Math.random()*5)},()=>randomDna()); adoptPick=-1; buildAdopt()}
 function openAdopt(first){
   mustChoose=!!first; $('aClose').style.display=first?'none':''; $('aName').value='';
-  $('aText').textContent=first?'함께할 아이를 골라 주세요. 오늘 보호소에서 만날 수 있는 아이들이에요.':'오늘 보호소에서 만날 수 있는 아이들이에요. 고르면 지금 파트너와 바뀌어요.';
+  $('aText').textContent=first?'함께할 아이를 골라 주세요. 오늘 보호소에서 만날 수 있는 아이들이에요.':`오늘 보호소에서 만날 수 있는 아이들이에요. 고르면 무리에 들어와요. (지금 ${S.party.length}/${PARTY_MAX})`;
   newAdoptList(); sheet('adopt',true);
 }
 $('aMore').onclick=newAdoptList;
@@ -1453,7 +2012,7 @@ function netUrl(){
 }
 const myProfile=()=>({name:S.name,look:S.look,ribbon:S.ribbon,dog:dog.dna});
 const myState=()=>({x:Math.round(player.x),y:Math.round(player.y),dir:player.dir,face:player.face,mv:player.moving,
-  dx:Math.round(dog.x),dy:Math.round(dog.y),dd:dog.dir,dm:dog.moving,ds:!!dog.swim,sc:scene==='home'?'h':'v',
+  dx:Math.round(dog.x),dy:Math.round(dog.y),dd:dog.dir,dm:dog.moving,ds:!!dog.swim,sc:scene==='home'?'h':scene==='field'?'f':'v',b:battle?1:0,
   ck:catcher.on&&scene==='village'?[Math.round(catcher.x),Math.round(catcher.y),catcher.dir,catcher.moving?1:0,catcher.wind>0?1:catcher.stun>0?2:0]:0});
 function netSend(o){if(net.on)try{net.ws.send(JSON.stringify(o))}catch(e){}}
 function netProfile(){netSend({t:'look',...myProfile()})}
@@ -1489,7 +2048,7 @@ function netConnect(){
     else if(m.t==='join'){addOther(m.p); toast(m.p.name+' 님이 마을에 왔어요')}
     else if(m.t==='leave'){if(o)toast(o.name+' 님이 나갔어요'); others.delete(m.id)}
     else if(m.t==='s'&&o){
-      o.tx=m.x; o.ty=m.y; o.dir=m.dir; o.face=m.face; o.moving=m.mv; o.dog.tx=m.dx; o.dog.ty=m.dy; o.dog.dir=m.dd; o.dog.moving=m.dm; o.dog.swim=!!m.ds;
+      o.tx=m.x; o.ty=m.y; o.dir=m.dir; o.face=m.face; o.moving=m.mv; o.dog.tx=m.dx; o.dog.ty=m.dy; o.dog.dir=m.dd; o.dog.moving=m.dm; o.dog.swim=!!m.ds; o.b=!!m.b;
       if(o.sc!==m.sc){o.sc=m.sc; o.x=m.x; o.y=m.y; o.dog.x=m.dx; o.dog.y=m.dy}
       if(Array.isArray(m.ck)){const c=o.ck||{x:m.ck[0],y:m.ck[1]}; Object.assign(c,{tx:m.ck[0],ty:m.ck[1],dir:m.ck[2],moving:!!m.ck[3],face:'side',wind:m.ck[4]===1?1:0,stun:m.ck[4]===2?1:0,dash:0}); o.ck=c}
       else o.ck=null;   // 집을 드나들 때는 미끄러지지 않고 바로 옮긴다
@@ -1633,17 +2192,17 @@ function drawHome(t){
     }
   }
 }
-function draw(t){if(scene==='home')drawHome(t); else drawVillage(t)}
+function draw(t){if(battle)drawBattle(t); else if(scene==='home')drawHome(t); else if(scene==='field')drawField(t); else drawVillage(t)}
 
 /* ================= 실행 ================= */
 let last=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000); last=now;
-  update(dt,now/1000); netTick(dt); draw(now/1000);
+  update(dt,now/1000); netTick(dt); fieldUi(); draw(now/1000);
   requestAnimationFrame(frame);
 }
 hud(); netConnect(); if(needAdopt)openAdopt(true); requestAnimationFrame(frame);
-window.__beanpawVillage={gallery:dogGallery,catcher,loot,spawnCatcher,S,player,dog,npcs,items,keys,H,enterHome,exitHome,others,net,get scene(){return scene},get decor(){return decor}};  // 확인용
+window.__beanpawVillage={gallery:dogGallery,goField,goVillage,startWild,TRAINERS,BATTLE_PACE,get battle(){return battle},catcher,loot,spawnCatcher,S,player,dog,npcs,items,keys,H,enterHome,exitHome,others,net,get scene(){return scene},get decor(){return decor}};  // 확인용
 }
 </script>
 </body>
